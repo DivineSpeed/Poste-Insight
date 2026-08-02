@@ -1,0 +1,26 @@
+{
+  "name": "poste-insight-mock-bi-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mock BI/ML API — canned responses matching docs/base-docs/API-CONTRACT.md, standing in for the coworker's real API (module J).",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.16.10",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}

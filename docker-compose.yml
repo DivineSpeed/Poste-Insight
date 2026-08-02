@@ -1,0 +1,124 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - poste-insight
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_WEB_PORT:-8025}:8025"
+    networks:
+      - poste-insight
+
+  # Opt-in: not started by a plain `docker compose up` (heavy image/model
+  # pull). Run `docker compose --profile local-llm up` (or set
+  # COMPOSE_PROFILES=local-llm) to bring it in — e.g. for a demo showing the
+  # local-model option actually works. Day-to-day, point LLM_API_BASE_URL at
+  # a hosted provider instead. See modules.md (module G) and
+  # implementation-plan.md's Language/LLM provider rows.
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    profiles:
+      - local-llm
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - poste-insight
+
+  mock-bi-api:
+    build:
+      context: ./mock-bi-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${MOCK_BI_API_PORT:-4100}
+    volumes:
+      - ./mock-bi-api:/app
+      - mock-bi-api-node-modules:/app/node_modules
+    networks:
+      - poste-insight
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${BACKEND_PORT:-4000}
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      BI_API_BASE_URL: ${BI_API_BASE_URL}
+      BI_API_KEY: ${BI_API_KEY}
+      KPI_PREDICTIONS_POLL_CRON: ${KPI_PREDICTIONS_POLL_CRON}
+      ANOMALIES_POLL_CRON: ${ANOMALIES_POLL_CRON}
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL}
+      LLM_API_KEY: ${LLM_API_KEY}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_started
+        required: true
+      mailpit:
+        condition: service_started
+        required: true
+      mock-bi-api:
+        condition: service_started
+        required: true
+      # Not required: ollama is behind the local-llm profile and isn't
+      # started by default (see the ollama service above).
+      ollama:
+        condition: service_started
+        required: false
+    volumes:
+      - ./backend:/app
+      - backend-node-modules:/app/node_modules
+    networks:
+      - poste-insight
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      VITE_API_BASE_URL: http://localhost:${BACKEND_PORT:-4000}
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    networks:
+      - poste-insight
+
+networks:
+  poste-insight:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  ollama-data:
+  backend-node-modules:
+  frontend-node-modules:
+  mock-bi-api-node-modules:
