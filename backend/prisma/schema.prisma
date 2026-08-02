@@ -1,0 +1,196 @@
+// Translated from docs/modelling/global/class/global-class-diagram.md per
+// conventions.md's Naming section. The diagram is the conceptual source of
+// truth (technology-neutral by design); this is its concrete, Postgres-bound
+// form. Cross-reference docs/base-docs/API-CONTRACT.md and modules.md for
+// which fields are nullable and why — that detail isn't visible on the
+// diagram itself.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Office --------------------------------------------------------------
+
+model Office {
+  id     String  @id @default(cuid())
+  name   String
+  region String?
+
+  managers            User[]
+  kpiSnapshots        KpiSnapshot[]
+  predictionSnapshots PredictionSnapshot[]
+  anomalies           Anomaly[]
+  aiInsights          AIInsight[]
+}
+
+// --- User / Auth (modules A/B) --------------------------------------------
+
+model User {
+  id                       String    @id @default(cuid())
+  email                    String    @unique
+  passwordHash             String
+  fullName                 String
+  role                     UserRole
+  officeId                 String?
+  isActive                 Boolean   @default(true)
+  sessionVersion           Int       @default(0)
+  passwordResetRequested   Boolean   @default(false)
+  passwordResetRequestedAt DateTime?
+
+  office        Office?        @relation(fields: [officeId], references: [id])
+  notifications Notification[]
+
+  @@index([role])
+  @@index([isActive])
+}
+
+enum UserRole {
+  ADMIN
+  OFFICE_MANAGER
+}
+
+// Deliberately no FK to User — emailSnapshot/fullNameSnapshot are captured
+// at write time so this log survives a hard-deleted user. The per-user
+// activity-log tab (module B) joins on emailSnapshot, not an id.
+// See conventions.md's Data integrity table.
+model AuthActivityLog {
+  id               String        @id @default(cuid())
+  eventType        AuthEventType
+  emailSnapshot    String
+  fullNameSnapshot String
+  occurredAt       DateTime
+
+  @@index([emailSnapshot])
+}
+
+enum AuthEventType {
+  LOGIN
+  LOGOUT
+  FAILED_LOGIN
+}
+
+// --- BI/ML cache (module F) ------------------------------------------------
+
+// id is a local surrogate key — /kpis has no external id in API-CONTRACT.md,
+// so module F's upsert-by-natural-key happens against the unique constraint
+// below, not this id.
+model KpiSnapshot {
+  id                   String   @id @default(cuid())
+  officeId             String
+  periodStart          DateTime @db.Date
+  clientsCount         Int
+  opsCount             Int
+  revenue              Decimal
+  avgWaitTimeMin       Decimal?
+  avgProcessingTimeMin Decimal?
+  parcelVolume         Int
+  avgParcelDelayDays   Decimal?
+  delayedParcelCount   Int
+  activeAgentsCount    Int
+  complaintsCount      Int?
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, periodStart])
+}
+
+// Same reasoning as KpiSnapshot: id is a local surrogate key, /predictions
+// has no external id either — upsert is by the natural key below.
+model PredictionSnapshot {
+  id             String           @id @default(cuid())
+  officeId       String
+  periodStart    DateTime         @db.Date
+  metric         PredictionMetric
+  predictedValue Decimal
+  confidenceLow  Decimal?
+  confidenceHigh Decimal?
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, periodStart, metric])
+}
+
+enum PredictionMetric {
+  CLIENTS_COUNT
+  REVENUE
+  OPS_COUNT
+}
+
+// --- Anomalies (modules E/F/I) ---------------------------------------------
+
+// Unlike KpiSnapshot/PredictionSnapshot, id here IS the BI/ML side's own
+// /anomalies `id` — that's what module F upserts by (Data Storage Summary).
+// Not locally generated, so no @default here.
+model Anomaly {
+  id             String           @id
+  officeId       String
+  occurredAt     DateTime
+  anomalyScore   Decimal
+  details        Json
+  description    String?
+  severity       AnomalySeverity?
+  patternInsight String?
+  analysisStatus AnalysisStatus   @default(PENDING)
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@index([officeId, occurredAt])
+}
+
+enum AnomalySeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AnalysisStatus {
+  PENDING
+  COMPLETED
+}
+
+// --- Notifications (module F) -----------------------------------------------
+
+model Notification {
+  id              String                 @id @default(cuid())
+  recipientUserId String
+  sourceType      NotificationSourceType
+  sourceId        String
+  message         String
+  isRead          Boolean                @default(false)
+  createdAt       DateTime               @default(now())
+
+  // Real FK, cascade — a notification is a UI inbox item, not an audit
+  // record, so it disappears with its recipient (conventions.md).
+  recipient User @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  // sourceType/sourceId are a polymorphic, non-FK pair (an Anomaly.id when
+  // ANOMALY, a User.id when PASSWORD_RESET) — deliberately not modeled as a
+  // Prisma relation. Cleanup on a referenced User's deletion is an explicit
+  // delete in that same transaction, not a DB cascade (conventions.md).
+  @@index([recipientUserId, isRead])
+}
+
+enum NotificationSourceType {
+  ANOMALY
+  PASSWORD_RESET
+}
+
+// --- AI Insights (module I) -------------------------------------------------
+
+model AIInsight {
+  id              String           @id @default(cuid())
+  officeId        String
+  metric          PredictionMetric
+  insightText     String
+  lastGeneratedAt DateTime
+  stalenessKey    String
+
+  office Office @relation(fields: [officeId], references: [id])
+
+  @@unique([officeId, metric])
+}
