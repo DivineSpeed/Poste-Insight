@@ -44,6 +44,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: ${MOCK_BI_API_PORT:-4100}
+      BI_API_KEY: ${BI_API_KEY}
     volumes:
       - ./mock-bi-api:/app
       - mock-bi-api-node-modules:/app/node_modules

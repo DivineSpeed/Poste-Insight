@@ -16,8 +16,11 @@ datasource db {
 
 // --- Office --------------------------------------------------------------
 
+// Like Anomaly.id, this IS the BI/ML side's own /bureaus `id` — not locally
+// generated. Module F's office sync upserts by this id, so it has to be the
+// same value every time, not a fresh cuid on each run.
 model Office {
-  id     String  @id @default(cuid())
+  id     String  @id
   name   String
   region String?
 
@@ -123,9 +126,9 @@ enum PredictionMetric {
 
 // --- Anomalies (modules E/F/I) ---------------------------------------------
 
-// Unlike KpiSnapshot/PredictionSnapshot, id here IS the BI/ML side's own
-// /anomalies `id` — that's what module F upserts by (Data Storage Summary).
-// Not locally generated, so no @default here.
+// Same reasoning as Office.id: unlike KpiSnapshot/PredictionSnapshot, id here
+// IS the BI/ML side's own /anomalies `id` — that's what module F upserts by
+// (Data Storage Summary). Not locally generated, so no @default here.
 model Anomaly {
   id             String           @id
   officeId       String
