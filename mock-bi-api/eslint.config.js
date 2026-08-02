@@ -2,7 +2,7 @@ const tseslint = require("typescript-eslint");
 
 module.exports = tseslint.config(
   {
-    ignores: ["dist/**", "node_modules/**", "eslint.config.js"],
+    ignores: ["dist/**", "node_modules/**", "eslint.config.js", "vitest.config.mts"],
   },
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -15,6 +15,18 @@ module.exports = tseslint.config(
     rules: {
       // A `_`-prefixed name signals "intentionally unused" — see conventions.md.
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+    },
+  },
+  {
+    // Vitest's `expect.any(...)`/mock helpers type loosely enough to trip
+    // the "unsafe" family of rules — a well-known, accepted friction point
+    // with type-aware linting + test frameworks, not a real safety issue.
+    files: ["**/*.test.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 );
