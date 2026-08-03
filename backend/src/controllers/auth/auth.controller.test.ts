@@ -1,10 +1,10 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../app";
-import { AUTH_COOKIE_NAME } from "../lib/authCookie";
-import { hashPassword } from "../lib/password";
-import { prisma } from "../lib/prisma";
-import { resetDatabase } from "../test/resetDatabase";
+import { createApp } from "../../app";
+import { AUTH_COOKIE_NAME } from "../../lib/authCookie";
+import { hashPassword } from "../../lib/password";
+import { prisma } from "../../lib/prisma";
+import { resetDatabase } from "../../test/resetDatabase";
 
 // loginRateLimitByIp/ByEmail (middleware/rateLimit.ts) are module-level
 // singletons shared by every test in this file (one `app` instance, same

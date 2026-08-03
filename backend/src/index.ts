@@ -2,8 +2,8 @@ import { createApp } from "./app";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { withRetry } from "./lib/withRetry";
-import { seedBootstrapAdmin } from "./services/adminBootstrap.service";
-import { syncOfficesFromBiApi } from "./services/office.service";
+import { seedBootstrapAdmin } from "./services/adminBootstrap/adminBootstrap.service";
+import { syncOfficesFromBiApi } from "./services/office/office.service";
 
 async function main() {
   // Blocking, unlike Office sync below: login depends on this account

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getOffices } from "./biApiClient";
-import { fetchFromBiApi } from "./biApiClient.http";
+import { getOffices } from "./client";
+import { fetchFromBiApi } from "./client.http";
 
 // Runs against the real mock-bi-api service (reachable on the Docker
 // network as configured by BI_API_BASE_URL) rather than a mocked fetch —

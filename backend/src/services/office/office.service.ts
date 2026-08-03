@@ -1,5 +1,5 @@
-import { getOffices } from "../clients/biApiClient";
-import { prisma } from "../lib/prisma";
+import { getOffices } from "../../clients/biApi/client";
+import { prisma } from "../../lib/prisma";
 
 export async function syncOfficesFromBiApi(): Promise<void> {
   const offices = await getOffices();

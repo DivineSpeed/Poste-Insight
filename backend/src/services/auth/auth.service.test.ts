@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AppError } from "../lib/errors";
-import { hashPassword } from "../lib/password";
-import { prisma } from "../lib/prisma";
-import { resetDatabase } from "../test/resetDatabase";
+import { AppError } from "../../lib/errors";
+import { hashPassword } from "../../lib/password";
+import { prisma } from "../../lib/prisma";
+import { resetDatabase } from "../../test/resetDatabase";
 import { authenticate, recordLogout } from "./auth.service";
 
 async function createUser(overrides: Partial<{ isActive: boolean; password: string }> = {}) {

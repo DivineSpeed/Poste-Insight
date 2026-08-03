@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
-import { AUTH_COOKIE_NAME, authCookieOptions, clearAuthCookie } from "../lib/authCookie";
-import { AppError } from "../lib/errors";
-import * as authService from "../services/auth.service";
+import { AUTH_COOKIE_NAME, authCookieOptions, clearAuthCookie } from "../../lib/authCookie";
+import { ERROR_CODES } from "../../lib/errorCodes";
+import { AppError } from "../../lib/errors";
+import * as authService from "../../services/auth/auth.service";
 import { loginSchema } from "./auth.controller.schemas";
 
 export async function login(req: Request, res: Response): Promise<void> {
@@ -15,7 +16,7 @@ export async function login(req: Request, res: Response): Promise<void> {
 
 export async function logout(req: Request, res: Response): Promise<void> {
   if (!req.user) {
-    throw new AppError(401, "UNAUTHENTICATED", "Not authenticated");
+    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, "Not authenticated");
   }
 
   await authService.recordLogout(req.user);

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import rateLimit from "express-rate-limit";
+import { ERROR_CODES } from "../lib/errorCodes";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -7,7 +8,7 @@ const MAX_ATTEMPTS = 5;
 function rateLimitedResponse(_req: Request, res: Response): void {
   res.status(429).json({
     success: false,
-    error: { message: "Too many login attempts. Try again later.", code: "RATE_LIMITED" },
+    error: { message: "Too many login attempts. Try again later.", code: ERROR_CODES.RATE_LIMITED },
   });
 }
 

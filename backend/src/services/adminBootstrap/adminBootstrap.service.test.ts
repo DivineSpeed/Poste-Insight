@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { env } from "../config/env";
-import { verifyPassword } from "../lib/password";
-import { prisma } from "../lib/prisma";
-import { resetDatabase } from "../test/resetDatabase";
+import { env } from "../../config/env";
+import { verifyPassword } from "../../lib/password";
+import { prisma } from "../../lib/prisma";
+import { resetDatabase } from "../../test/resetDatabase";
 import { seedBootstrapAdmin } from "./adminBootstrap.service";
 
 describe("seedBootstrapAdmin", () => {

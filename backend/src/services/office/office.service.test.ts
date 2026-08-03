@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { prisma } from "../lib/prisma";
-import { resetDatabase } from "../test/resetDatabase";
+import { prisma } from "../../lib/prisma";
+import { resetDatabase } from "../../test/resetDatabase";
 import { syncOfficesFromBiApi } from "./office.service";
 
 describe("syncOfficesFromBiApi", () => {

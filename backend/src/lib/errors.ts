@@ -1,7 +1,9 @@
+import type { ErrorCode } from "./errorCodes";
+
 export class AppError extends Error {
   constructor(
     public readonly statusCode: number,
-    public readonly code: string,
+    public readonly code: ErrorCode,
     message: string,
   ) {
     super(message);
