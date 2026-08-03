@@ -6,6 +6,17 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    healthcheck:
+      # By the time this succeeds, docker-entrypoint-initdb.d has already
+      # run — the entrypoint does its own internal shutdown+restart to run
+      # those scripts before it ever exposes 5432 for real, so this can't
+      # report healthy mid-init. Doesn't replace app-level retry (see
+      # backend/src/lib/withRetry.ts) — this only gates ordering on a fresh
+      # `docker compose up`, not a lone `restart` of one service later.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -59,6 +70,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: ${BACKEND_PORT:-4000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: ${DATABASE_URL}
       TEST_DATABASE_URL: ${TEST_DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET}
@@ -79,7 +91,7 @@ services:
       - "${BACKEND_PORT:-4000}:4000"
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
         required: true
       mailpit:
         condition: service_started

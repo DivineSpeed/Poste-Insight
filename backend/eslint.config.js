@@ -17,6 +17,9 @@ module.exports = tseslint.config(
       // 4-arg error-handler signature requires `next` in position even when
       // unused. See conventions.md.
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      // Application code goes through the centralized `lib/logger.ts`
+      // pino instance, never `console.*` directly — see conventions.md.
+      "no-console": "error",
     },
   },
   {
