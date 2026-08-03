@@ -1,3 +1,7 @@
+// Must be the first import — patches Express's Router to auto-catch
+// rejected promises from async route handlers/middleware into
+// errorHandler.ts, since Express 4 itself doesn't. See changelog.md.
+import "express-async-errors";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";

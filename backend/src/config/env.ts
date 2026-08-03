@@ -7,6 +7,11 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(1),
+  // jsonwebtoken's own "5h"/"2 days"/etc time-span format (see the `ms`
+  // package, which both jsonwebtoken and this cookie's maxAge use to parse
+  // it). No duration is specified anywhere in the docs, so 8h is a picked
+  // default — see changelog.md.
+  JWT_EXPIRES_IN: z.string().min(1).default("8h"),
   PASSWORD_PEPPER: z.string().min(1),
   CORS_ORIGIN: z.string().min(1),
   BI_API_BASE_URL: z.string().min(1),

@@ -20,6 +20,14 @@ module.exports = tseslint.config(
       // Application code goes through the centralized `lib/logger.ts`
       // pino instance, never `console.*` directly — see conventions.md.
       "no-console": "error",
+      // Express's own types don't declare route handlers/middleware as
+      // returning Promise<void>, so an async handler (every one, once
+      // Prisma's involved) trips this rule purely from the type mismatch —
+      // not a real bug, especially with express-async-errors installed to
+      // actually catch the rejection. The well-known, standard fix for
+      // Express + typescript-eslint: relax the check for function
+      // arguments specifically, not wrap every handler.
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { arguments: false } }],
     },
   },
   {
