@@ -11,6 +11,19 @@ export interface AuthenticatedSession {
   user: Pick<User, "id" | "email" | "fullName" | "role" | "officeId">;
 }
 
+// Shared by authenticate() and the GET /auth/me controller — one place that
+// decides which User fields are safe to hand back to the frontend (never
+// passwordHash/sessionVersion), instead of each caller picking its own set.
+export function toSessionUser(user: User): AuthenticatedSession["user"] {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    role: user.role,
+    officeId: user.officeId,
+  };
+}
+
 async function recordAuthEvent(
   eventType: AuthEventType,
   user: Pick<User, "email" | "fullName">,
@@ -58,16 +71,7 @@ export async function authenticate(email: string, password: string): Promise<Aut
   const token = issueToken({ sub: user.id, role: user.role, sv: user.sessionVersion });
   await recordAuthEvent("LOGIN", user);
 
-  return {
-    token,
-    user: {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      officeId: user.officeId,
-    },
-  };
+  return { token, user: toSessionUser(user) };
 }
 
 export async function recordLogout(user: Pick<User, "email" | "fullName">): Promise<void> {

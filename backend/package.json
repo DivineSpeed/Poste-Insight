@@ -8,7 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,7 +16,10 @@
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "generate:error-codes": "tsx scripts/generate-frontend-error-codes.ts",
+    "generate:enums": "tsx scripts/generate-enums.ts",
+    "generate:schemas": "tsx scripts/generate-frontend-schemas.ts"
   },
   "engines": {
     "node": ">=20.0.0"

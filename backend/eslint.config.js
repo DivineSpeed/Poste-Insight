@@ -31,6 +31,17 @@ module.exports = tseslint.config(
     },
   },
   {
+    // no-console guards *application* code (routes/services/etc. that run
+    // inside the deployed server and must go through lib/logger.ts). A
+    // one-off, host-run generator script (scripts/) isn't application code
+    // — same reasoning as generate-bureaus.ts's console.log in mock-bi-api,
+    // whose package has no no-console rule at all.
+    files: ["scripts/**"],
+    rules: {
+      "no-console": "off",
+    },
+  },
+  {
     // Vitest's `expect.any(...)`/mock helpers type loosely enough to trip
     // the "unsafe" family of rules — a well-known, accepted friction point
     // with type-aware linting + test frameworks, not a real safety issue.

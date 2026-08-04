@@ -123,3 +123,43 @@ describe("POST /auth/logout", () => {
     expect(logs).toHaveLength(1);
   });
 });
+
+describe("GET /auth/me", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("rejects a request with no session cookie", async () => {
+    const response = await request(app).get("/auth/me");
+    expect(response.status).toBe(401);
+  });
+
+  it("returns the current session's user, never passwordHash", async () => {
+    const { user, password } = await createUser();
+    const loginResponse = await request(app).post("/auth/login").send({ email: user.email, password });
+    const sessionCookie = getCookieHeader(loginResponse).find((c) => c.startsWith(`${AUTH_COOKIE_NAME}=`));
+
+    const response = await request(app).get("/auth/me").set("Cookie", sessionCookie ?? "");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.user).toEqual({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role,
+      officeId: user.officeId,
+    });
+    expect(response.body.data.user.passwordHash).toBeUndefined();
+  });
+
+  it("rejects a session whose account was deactivated after login", async () => {
+    const { user, password } = await createUser();
+    const loginResponse = await request(app).post("/auth/login").send({ email: user.email, password });
+    const sessionCookie = getCookieHeader(loginResponse).find((c) => c.startsWith(`${AUTH_COOKIE_NAME}=`));
+
+    await prisma.user.update({ where: { id: user.id }, data: { isActive: false } });
+
+    const response = await request(app).get("/auth/me").set("Cookie", sessionCookie ?? "");
+    expect(response.status).toBe(401);
+  });
+});
