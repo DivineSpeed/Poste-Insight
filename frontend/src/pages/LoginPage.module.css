@@ -1,0 +1,145 @@
+.page {
+  display: flex;
+  min-height: 100vh;
+}
+
+.brandPanel {
+  flex: 0 0 42%;
+  min-width: 420px;
+  /* Subtle diagonal depth instead of a flat fill — both stops derived from
+     the one --brand-navy custom property via color-mix(), so there's still
+     only one edited navy value, not a second hand-picked hex for the
+     gradient. */
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--brand-navy) 100%, white 14%) 0%,
+    var(--brand-navy) 55%,
+    color-mix(in srgb, var(--brand-navy) 100%, black 18%) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 48px;
+}
+
+/* Subtle full-panel texture instead of one localized glow — the "dot grid
+   on a brand-color field" pattern common to Stripe/Linear-style panels,
+   fills the whole space evenly rather than clustering interest in one
+   corner. z-index: 0 keeps it strictly behind the logo/diamonds/text. */
+.texture {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.09) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Echoes the logo's own three-diamond calligraphic motif, spread across
+   the panel rather than clustered in one spot — kept fully inside the
+   panel bounds (nothing at a 0%/100% edge) so nothing clips against the
+   viewport or the panel divider. */
+.decorDiamond {
+  position: absolute;
+  background-color: var(--brand-yellow);
+  opacity: 0.16;
+  border-radius: 6px;
+  transform: rotate(45deg);
+  z-index: 0;
+}
+
+.decorDiamond1 {
+  top: 12%;
+  right: 16%;
+  width: 22px;
+  height: 22px;
+}
+
+.decorDiamond2 {
+  bottom: 16%;
+  left: 12%;
+  width: 38px;
+  height: 38px;
+}
+
+.decorDiamond3 {
+  bottom: 30%;
+  left: 22%;
+  width: 16px;
+  height: 16px;
+  opacity: 0.24;
+}
+
+.decorDiamond4 {
+  top: 30%;
+  right: 24%;
+  width: 14px;
+  height: 14px;
+  opacity: 0.2;
+}
+
+.logoBadge {
+  background-color: #ffffff;
+  border-radius: 24px;
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+  z-index: 1;
+}
+
+.brandLogo {
+  width: 96px;
+  height: auto;
+  display: block;
+}
+
+.brandName {
+  margin-top: 32px;
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+.formPanel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  padding: 48px;
+}
+
+.formWrapper {
+  width: 100%;
+  max-width: 400px;
+}
+
+.title {
+  color: var(--brand-navy);
+  margin-bottom: 32px;
+}
+
+.alert {
+  margin-bottom: 20px;
+}
+
+.spacedTop {
+  margin-top: 20px;
+}
+
+.linkButton {
+  padding-left: 0;
+}
+
+.linkButtonSpaced {
+  padding-left: 0;
+  margin-top: 8px;
+}

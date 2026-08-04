@@ -1,5 +1,47 @@
 {
   "app": {
     "title": "Poste Insight"
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "nom@exemple.com",
+      "passwordLabel": "Mot de passe",
+      "passwordPlaceholder": "Votre mot de passe",
+      "submit": "Se connecter",
+      "forgotPassword": "Mot de passe oublié ?",
+      "backToLogin": "Retour à la connexion"
+    },
+    "forgotPassword": {
+      "title": "Mot de passe oublié",
+      "description": "Saisissez votre adresse e-mail. Si un compte existe, un administrateur sera notifié.",
+      "submit": "Envoyer la demande",
+      "confirmation": "Si un compte existe avec cette adresse, un administrateur a été notifié."
+    },
+    "logout": "Se déconnecter",
+    "welcome": "Bienvenue, {{fullName}}"
+  },
+  "validation": {
+    "required": "Ce champ est requis.",
+    "email": "Adresse e-mail invalide.",
+    "tooShort": "Cette valeur est trop courte.",
+    "invalid": "Cette valeur n'est pas valide."
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Vous devez être connecté pour effectuer cette action.",
+    "FORBIDDEN": "Vous n'avez pas la permission d'effectuer cette action.",
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "ACCOUNT_DEACTIVATED": "Ce compte a été désactivé.",
+    "RATE_LIMITED": "Trop de tentatives. Veuillez réessayer plus tard.",
+    "USER_NOT_FOUND": "Utilisateur introuvable.",
+    "EMAIL_IN_USE": "Cette adresse e-mail est déjà utilisée.",
+    "CANNOT_ACT_ON_SELF": "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
+    "LAST_ADMIN": "Impossible d'effectuer cette action sur le dernier administrateur actif.",
+    "OFFICE_NOT_ALLOWED_FOR_ADMIN": "Un administrateur ne peut pas être rattaché à un bureau.",
+    "OFFICE_REQUIRED": "Un bureau est requis pour ce rôle.",
+    "OFFICE_NOT_FOUND": "Bureau introuvable.",
+    "VALIDATION_ERROR": "Les données saisies ne sont pas valides.",
+    "INTERNAL_ERROR": "Une erreur est survenue. Veuillez réessayer."
   }
 }
