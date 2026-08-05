@@ -22,6 +22,85 @@
     "logout": "Se déconnecter",
     "welcome": "Bienvenue, {{fullName}}"
   },
+  "offices": {
+    "uncategorized": "Non catégorisé"
+  },
+  "users": {
+    "role": {
+      "ADMIN": "Administrateur",
+      "OFFICE_MANAGER": "Chef de bureau"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "list": {
+      "title": "Utilisateurs",
+      "searchPlaceholder": "Rechercher par nom ou e-mail",
+      "createButton": "Créer un utilisateur",
+      "noOffice": "—",
+      "filters": {
+        "role": "Rôle",
+        "roleAll": "Tous les rôles",
+        "office": "Bureau",
+        "officeAll": "Tous les bureaux",
+        "status": "Statut",
+        "statusAll": "Tous les statuts"
+      },
+      "columns": {
+        "fullName": "Nom complet",
+        "email": "E-mail",
+        "role": "Rôle",
+        "office": "Bureau",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "passwordResetBadge": "Réinitialisation demandée",
+      "paginationTotal": "{{from}}-{{to}} sur {{total}}"
+    },
+    "actions": {
+      "view": "Voir les détails",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "deactivateConfirm": "Désactiver cet utilisateur ? Sa session en cours sera immédiatement terminée.",
+      "reactivateConfirm": "Réactiver cet utilisateur ?",
+      "forceLogout": "Déconnexion forcée",
+      "forceLogoutConfirm": "Terminer la session en cours de cet utilisateur ?",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer définitivement cet utilisateur ? Cette action est irréversible.",
+      "resetPassword": "Réinitialiser le mot de passe",
+      "resetPasswordConfirm": "Générer et envoyer un nouveau mot de passe par e-mail ?"
+    },
+    "form": {
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "fullName": "Nom complet",
+      "role": "Rôle",
+      "office": "Bureau"
+    },
+    "detail": {
+      "title": "Détails utilisateur",
+      "tabProfile": "Profil",
+      "tabActivity": "Historique",
+      "editButton": "Modifier",
+      "saveButton": "Enregistrer",
+      "cancelButton": "Annuler",
+      "saveSuccess": "Modifications enregistrées.",
+      "resetPasswordSuccess": "Nouveau mot de passe généré et envoyé par e-mail.",
+      "noActivity": "Aucune activité enregistrée."
+    },
+    "activityLog": {
+      "LOGIN": "Connexion",
+      "LOGOUT": "Déconnexion",
+      "FAILED_LOGIN": "Tentative de connexion échouée"
+    },
+    "create": {
+      "title": "Créer un utilisateur",
+      "submit": "Créer",
+      "cancel": "Annuler",
+      "success": "Utilisateur créé. Les identifiants ont été envoyés par e-mail."
+    }
+  },
   "validation": {
     "required": "Ce champ est requis.",
     "email": "Adresse e-mail invalide.",

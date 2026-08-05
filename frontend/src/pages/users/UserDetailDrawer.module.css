@@ -1,0 +1,36 @@
+.header {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.profileView {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profileRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.profileLabel {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.profileActions {
+  margin-top: 8px;
+}
+
+.alert {
+  margin-bottom: 16px;
+}

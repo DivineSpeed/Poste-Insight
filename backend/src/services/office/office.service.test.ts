@@ -1,7 +1,28 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../lib/prisma";
 import { resetDatabase } from "../../test/resetDatabase";
-import { syncOfficesFromBiApi } from "./office.service";
+import { listOffices, syncOfficesFromBiApi } from "./office.service";
+
+describe("listOffices", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("returns every office sorted by name, including one with a null region", async () => {
+    await prisma.office.createMany({
+      data: [
+        { id: "office-z", name: "Zeta Office", region: "South" },
+        { id: "office-a", name: "Alpha Office", region: null },
+        { id: "office-m", name: "Mu Office", region: "North" },
+      ],
+    });
+
+    const offices = await listOffices();
+
+    expect(offices.map((o) => o.id)).toEqual(["office-a", "office-m", "office-z"]);
+    expect(offices.find((o) => o.id === "office-a")?.region).toBeNull();
+  });
+});
 
 describe("syncOfficesFromBiApi", () => {
   beforeEach(async () => {

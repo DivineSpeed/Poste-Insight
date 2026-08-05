@@ -1,0 +1,22 @@
+.page {
+  padding: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.filters {
+  margin-bottom: 16px;
+}
+
+.searchInput {
+  width: 260px;
+}
+
+.filterSelect {
+  width: 200px;
+}

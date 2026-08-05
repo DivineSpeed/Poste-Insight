@@ -7,6 +7,21 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+}
+
+function buildUrl(path: string, query: RequestOptions["query"]): string {
+  if (!query) {
+    return `${BASE_URL}${path}`;
+  }
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) {
+      params.set(key, String(value));
+    }
+  }
+  const queryString = params.toString();
+  return queryString ? `${BASE_URL}${path}?${queryString}` : `${BASE_URL}${path}`;
 }
 
 // The single place that knows about VITE_API_BASE_URL, sends the JWT
@@ -14,8 +29,11 @@ interface RequestOptions {
 // { success, data } / { success: false, error } shape from
 // implementation-plan.md. Nothing above this layer touches fetch or the
 // response envelope directly — see conventions.md's API-client layer.
+// `query` centralizes GET param serialization here too (first real need:
+// GET /users' search/filter/sort/pagination params) rather than each
+// <resource>.api.ts file hand-building its own query string.
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+  const response = await fetch(buildUrl(path, options.query), {
     method: options.method ?? "GET",
     credentials: "include",
     headers: options.body !== undefined ? { "Content-Type": "application/json" } : undefined,

@@ -29,3 +29,17 @@ if (typeof window !== "undefined" && !window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// jsdom doesn't implement pseudo-element computed styles
+// (getComputedStyle(el, "::-webkit-scrollbar")) — AntD's Table, via
+// rc-util's getScrollBarSize, calls it on mount to measure scrollbar
+// width. Real gap, hit the first time a real AntD Table was rendered in a
+// test (UsersListPage.test.tsx) — same "fix once in shared setup" pattern
+// as the matchMedia gap above, rather than letting it print console noise
+// for every future table test. Dropping the pseudo-element argument falls
+// back to a real (jsdom-supported) computed style, which is all
+// getScrollBarSize actually needs a non-throwing return value for.
+if (typeof window !== "undefined") {
+  const originalGetComputedStyle = window.getComputedStyle.bind(window);
+  window.getComputedStyle = (elt: Element) => originalGetComputedStyle(elt);
+}
