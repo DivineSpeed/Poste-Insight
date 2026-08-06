@@ -1,0 +1,13 @@
+/* Respects the OS-level "reduce motion" preference — applies to every
+   transition/animation in the app (AppSidebar's hover/collapse
+   transitions, AntD's own), not something each component has to opt into
+   individually. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

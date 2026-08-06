@@ -1,36 +1,74 @@
 .header {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.headerText {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
 }
 
 .loading {
   display: flex;
   justify-content: center;
-  padding: 48px 0;
+  padding: var(--space-xl) 0;
 }
 
 .profileView {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
+}
+
+/* Sectioned block instead of a flat label:value list — a leading icon +
+   stacked eyebrow-label/value per row, divided by a hairline, so it reads
+   as an actual detail panel rather than a plain settings list. */
+.profileCard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .profileRow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+}
+
+.profileRow + .profileRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.profileIcon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.profileRowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .profileLabel {
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 
 .profileActions {
-  margin-top: 8px;
+  margin-top: var(--space-xs);
+  align-self: flex-start;
 }
 
 .alert {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-sm);
 }

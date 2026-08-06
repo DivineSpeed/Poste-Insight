@@ -41,11 +41,11 @@ describe("CreateUserModal", () => {
     createUser.mockReset();
   });
 
-  it("shows a decorative, non-functional password field", () => {
+  it("shows a decorative password field with no regenerate icon", () => {
     renderModal();
 
     expect(screen.getByLabelText("Mot de passe")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Réinitialiser le mot de passe" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Réinitialiser le mot de passe" })).not.toBeInTheDocument();
   });
 
   // Longer timeout: this test's multi-step Select + submit interaction

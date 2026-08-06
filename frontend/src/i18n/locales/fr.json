@@ -20,7 +20,16 @@
       "confirmation": "Si un compte existe avec cette adresse, un administrateur a été notifié."
     },
     "logout": "Se déconnecter",
+    "logoutConfirm": "Se déconnecter ? Vous devrez vous reconnecter pour continuer.",
     "welcome": "Bienvenue, {{fullName}}"
+  },
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "forecasts": "Prévisions",
+    "anomalies": "Anomalies",
+    "collapse": "Réduire le menu",
+    "expand": "Développer le menu",
+    "comingSoon": "Cette page arrive bientôt."
   },
   "offices": {
     "uncategorized": "Non catégorisé"

@@ -1,5 +1,5 @@
 import { DeleteOutlined, EyeOutlined, LogoutOutlined } from "@ant-design/icons";
-import { Button, Input, Select, Space, Switch, Table, Tag, Typography } from "antd";
+import { Button, Input, Select, Space, Switch, Table } from "antd";
 import type { TableProps } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,8 @@ import { USER_ROLE } from "../../api/enums.generated";
 import type { ListUsersParams, PublicUser } from "../../api/users.api";
 import { useAuth } from "../../auth/AuthContext";
 import { ConfirmAction } from "../../components/ConfirmAction";
+import { PasswordResetIcon } from "../../components/PasswordResetIcon";
+import { RoleTag } from "../../components/RoleTag";
 import { useMutationErrorToast } from "../../hooks/useMutationErrorToast";
 import { useOfficeNameById, useOfficesGroupedByRegion } from "../../hooks/useOffices";
 import { useDeleteUser, useForceLogoutUser, useSetUserActive, useUsersList } from "../../hooks/useUsers";
@@ -15,8 +17,7 @@ import { CreateUserModal } from "./CreateUserModal";
 import { UserDetailDrawer } from "./UserDetailDrawer";
 import styles from "./UsersListPage.module.css";
 
-const { Title } = Typography;
-const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 10;
 
 type ActiveFilterValue = "true" | "false";
 
@@ -78,7 +79,7 @@ export default function UsersListPage() {
       dataIndex: "role",
       key: "role",
       sorter: true,
-      render: (role: UserRole) => <Tag>{t(`users.role.${role}`)}</Tag>,
+      render: (role: UserRole) => <RoleTag role={role} />,
     },
     {
       title: t("users.list.columns.office"),
@@ -112,7 +113,7 @@ export default function UsersListPage() {
                 aria-label={t(isActive ? "users.actions.deactivate" : "users.actions.reactivate")}
               />
             </ConfirmAction>
-            {record.passwordResetRequested && <Tag color="gold">{t("users.list.passwordResetBadge")}</Tag>}
+            {record.passwordResetRequested && <PasswordResetIcon />}
           </Space>
         );
       },
@@ -151,65 +152,66 @@ export default function UsersListPage() {
   ];
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <Title level={3}>{t("users.list.title")}</Title>
-        <Button type="primary" onClick={() => setCreateModalOpen(true)}>
-          {t("users.list.createButton")}
-        </Button>
+    <>
+      <div className={styles.card}>
+        <div className={styles.toolbar}>
+          <Space className={styles.filters} wrap>
+            <Input.Search
+              placeholder={t("users.list.searchPlaceholder")}
+              allowClear
+              onSearch={(value) => setParams((prev) => ({ ...prev, page: 1, search: value || undefined }))}
+              className={styles.searchInput}
+            />
+            <Select<UserRole | undefined>
+              placeholder={t("users.list.filters.roleAll")}
+              allowClear
+              className={styles.filterSelect}
+              options={Object.values(USER_ROLE).map((role) => ({ label: t(`users.role.${role}`), value: role }))}
+              onChange={(value) => setParams((prev) => ({ ...prev, page: 1, role: value }))}
+            />
+            <Select<string | undefined>
+              placeholder={t("users.list.filters.officeAll")}
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              className={styles.filterSelect}
+              options={officeSelectOptions}
+              onChange={(value) => setParams((prev) => ({ ...prev, page: 1, officeId: value }))}
+            />
+            <Select<ActiveFilterValue | undefined>
+              placeholder={t("users.list.filters.statusAll")}
+              allowClear
+              className={styles.filterSelect}
+              options={[
+                { label: t("users.status.active"), value: "true" },
+                { label: t("users.status.inactive"), value: "false" },
+              ]}
+              onChange={(value) =>
+                setParams((prev) => ({ ...prev, page: 1, isActive: value === undefined ? undefined : value === "true" }))
+              }
+            />
+          </Space>
+          <Button type="primary" onClick={() => setCreateModalOpen(true)}>
+            {t("users.list.createButton")}
+          </Button>
+        </div>
+        <Table<PublicUser>
+          rowKey="id"
+          loading={isLoading}
+          dataSource={data?.users ?? []}
+          columns={columns}
+          onChange={handleTableChange}
+          pagination={{
+            current: data?.page ?? params.page,
+            pageSize: data?.pageSize ?? DEFAULT_PAGE_SIZE,
+            total: data?.total ?? 0,
+            showSizeChanger: false,
+            showTotal: (total, range) => t("users.list.paginationTotal", { from: range[0], to: range[1], total }),
+          }}
+        />
       </div>
-      <Space className={styles.filters} wrap>
-        <Input.Search
-          placeholder={t("users.list.searchPlaceholder")}
-          allowClear
-          onSearch={(value) => setParams((prev) => ({ ...prev, page: 1, search: value || undefined }))}
-          className={styles.searchInput}
-        />
-        <Select<UserRole | undefined>
-          placeholder={t("users.list.filters.roleAll")}
-          allowClear
-          className={styles.filterSelect}
-          options={Object.values(USER_ROLE).map((role) => ({ label: t(`users.role.${role}`), value: role }))}
-          onChange={(value) => setParams((prev) => ({ ...prev, page: 1, role: value }))}
-        />
-        <Select<string | undefined>
-          placeholder={t("users.list.filters.officeAll")}
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          className={styles.filterSelect}
-          options={officeSelectOptions}
-          onChange={(value) => setParams((prev) => ({ ...prev, page: 1, officeId: value }))}
-        />
-        <Select<ActiveFilterValue | undefined>
-          placeholder={t("users.list.filters.statusAll")}
-          allowClear
-          className={styles.filterSelect}
-          options={[
-            { label: t("users.status.active"), value: "true" },
-            { label: t("users.status.inactive"), value: "false" },
-          ]}
-          onChange={(value) =>
-            setParams((prev) => ({ ...prev, page: 1, isActive: value === undefined ? undefined : value === "true" }))
-          }
-        />
-      </Space>
-      <Table<PublicUser>
-        rowKey="id"
-        loading={isLoading}
-        dataSource={data?.users ?? []}
-        columns={columns}
-        onChange={handleTableChange}
-        pagination={{
-          current: data?.page ?? params.page,
-          pageSize: data?.pageSize ?? DEFAULT_PAGE_SIZE,
-          total: data?.total ?? 0,
-          showSizeChanger: false,
-          showTotal: (total, range) => t("users.list.paginationTotal", { from: range[0], to: range[1], total }),
-        }}
-      />
       <CreateUserModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} />
       <UserDetailDrawer userId={selectedUserId} onClose={() => setSelectedUserId(null)} />
-    </div>
+    </>
   );
 }

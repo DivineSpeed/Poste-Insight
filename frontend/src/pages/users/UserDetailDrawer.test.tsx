@@ -103,6 +103,22 @@ describe("UserDetailDrawer", () => {
     expect(await screen.findByRole("button", { name: /Modifier/ })).toBeInTheDocument();
   });
 
+  it("pre-fills the office field with the user's current office when editing starts", async () => {
+    // Real bug, not hypothetical: officeId's Form.Item (preserve={false},
+    // conditionally rendered once role resolves) was being pre-filled via
+    // an imperative form.setFieldsValue() call fired before the Form ever
+    // mounted, which raced the field's own registration — fixed by moving
+    // to the Form's initialValues prop instead (see UserDetailDrawer.tsx).
+    renderDrawer("u1");
+    await screen.findByText("Jane Doe");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Modifier/ }));
+    await screen.findByLabelText("Nom complet");
+
+    expect(screen.getByText("Bureau Test")).toBeInTheDocument();
+  });
+
   it("regenerates the password from the locked field in edit mode", async () => {
     renderDrawer("u1");
     await screen.findByText("Jane Doe");

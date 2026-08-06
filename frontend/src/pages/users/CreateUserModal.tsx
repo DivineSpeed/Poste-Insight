@@ -1,4 +1,5 @@
-import { Alert, App as AntdApp, Form, Modal } from "antd";
+import { UserAddOutlined } from "@ant-design/icons";
+import { Alert, App as AntdApp, Form, Modal, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import { ApiClientError } from "../../api/http.types";
 import type { CreateUserInput } from "../../api/users.api";
@@ -56,7 +57,12 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
     <Modal
       open={open}
       onCancel={handleCancel}
-      title={t("users.create.title")}
+      title={
+        <Space>
+          <UserAddOutlined />
+          {t("users.create.title")}
+        </Space>
+      }
       onOk={() => form.submit()}
       okText={t("users.create.submit")}
       cancelText={t("users.create.cancel")}

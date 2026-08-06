@@ -3,7 +3,10 @@ import { USER_ROLE } from "../api/enums.generated";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { PublicOnlyRoute } from "../auth/PublicOnlyRoute";
 import { RoleGate } from "../auth/RoleGate";
-import HomePage from "../pages/HomePage";
+import { AppShell } from "../layouts/AppShell";
+import AnomaliesPage from "../pages/AnomaliesPage";
+import DashboardPage from "../pages/DashboardPage";
+import ForecastsPage from "../pages/ForecastsPage";
 import LoginPage from "../pages/LoginPage";
 import UsersListPage from "../pages/users/UsersListPage";
 import { ROUTES } from "./paths";
@@ -19,24 +22,27 @@ export function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
+      {/* AppShell is one nested layout route wrapped once in ProtectedRoute,
+      instead of every page below repeating it — see layouts/AppShell.tsx. */}
       <Route
-        path={ROUTES.HOME}
         element={
           <ProtectedRoute>
-            <HomePage />
+            <AppShell />
           </ProtectedRoute>
         }
-      />
-      <Route
-        path={ROUTES.USERS}
-        element={
-          <ProtectedRoute>
+      >
+        <Route path={ROUTES.HOME} element={<DashboardPage />} />
+        <Route path={ROUTES.FORECASTS} element={<ForecastsPage />} />
+        <Route path={ROUTES.ANOMALIES} element={<AnomaliesPage />} />
+        <Route
+          path={ROUTES.USERS}
+          element={
             <RoleGate allow={[USER_ROLE.ADMIN]}>
               <UsersListPage />
             </RoleGate>
-          </ProtectedRoute>
-        }
-      />
+          }
+        />
+      </Route>
     </Routes>
   );
 }

@@ -5,11 +5,11 @@ import "../../i18n";
 import { PasswordField } from "./PasswordField";
 
 describe("PasswordField", () => {
-  it("renders a disabled, non-functional regenerate icon when not editable", () => {
+  it("renders no regenerate icon at all when not editable", () => {
     const onRegenerate = vi.fn();
     render(<PasswordField editable={false} onRegenerate={onRegenerate} />);
 
-    expect(screen.getByRole("button", { name: "Réinitialiser le mot de passe" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Réinitialiser le mot de passe" })).not.toBeInTheDocument();
   });
 
   it("calls onRegenerate after confirming when editable", async () => {

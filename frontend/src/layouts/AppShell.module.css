@@ -1,0 +1,9 @@
+.shell {
+  min-height: 100vh;
+}
+
+.content {
+  padding: var(--space-lg);
+  background: var(--surface-page);
+  overflow-y: auto;
+}

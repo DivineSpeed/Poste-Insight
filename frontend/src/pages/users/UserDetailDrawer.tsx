@@ -1,10 +1,25 @@
-import { EditOutlined } from "@ant-design/icons";
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  EditOutlined,
+  LockOutlined,
+  LoginOutlined,
+  LogoutOutlined,
+  MailOutlined,
+  ShopOutlined,
+  WarningOutlined,
+} from "@ant-design/icons";
 import { Alert, App as AntdApp, Badge, Button, Drawer, Form, List, Space, Spin, Tabs, Tag, Typography } from "antd";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClientError } from "../../api/http.types";
 import type { ErrorCode } from "../../api/errorCodes.generated";
+import type { AuthEventType } from "../../api/enums.generated";
 import type { EditUserInput } from "../../api/users.api";
+import { PasswordResetIcon } from "../../components/PasswordResetIcon";
+import { RoleTag } from "../../components/RoleTag";
+import { UserAvatar } from "../../components/UserAvatar";
 import { useMutationErrorToast } from "../../hooks/useMutationErrorToast";
 import { useOfficeNameById } from "../../hooks/useOffices";
 import { useEditUser, useResetUserPassword, useUser } from "../../hooks/useUsers";
@@ -16,6 +31,15 @@ import styles from "./UserDetailDrawer.module.css";
 const { Title, Text } = Typography;
 
 const OFFICE_FIELD_ERROR_CODES = new Set<ErrorCode>(["OFFICE_REQUIRED", "OFFICE_NOT_ALLOWED_FOR_ADMIN", "OFFICE_NOT_FOUND"]);
+
+// Activity-log events genuinely are state-like (unlike role — see
+// RoleTag.tsx), so AntD's own preset Tag colors are the right fit here,
+// no custom CSS needed — see conventions.md's Design system subsection.
+const ACTIVITY_EVENT_STYLE: Record<AuthEventType, { color: string; icon: ReactNode }> = {
+  LOGIN: { color: "success", icon: <LoginOutlined /> },
+  LOGOUT: { color: "default", icon: <LogoutOutlined /> },
+  FAILED_LOGIN: { color: "error", icon: <WarningOutlined /> },
+};
 
 interface UserDetailDrawerProps {
   userId: string | null;
@@ -67,11 +91,6 @@ function DrawerBody({ userId }: { userId: string }) {
 
   const { user, activityLog } = data;
 
-  function startEditing() {
-    form.setFieldsValue({ fullName: user.fullName, role: user.role, officeId: user.officeId ?? undefined });
-    setEditing(true);
-  }
-
   function handleSave(values: EditUserInput) {
     editMutation.mutate(values, {
       onSuccess: () => {
@@ -100,9 +119,14 @@ function DrawerBody({ userId }: { userId: string }) {
   return (
     <>
       <div className={styles.header}>
-        <Title level={4}>{user.fullName}</Title>
-        <Text type="secondary">{user.email}</Text>
-        <Tag>{t(`users.role.${user.role}`)}</Tag>
+        <UserAvatar fullName={user.fullName} size={56} />
+        <div className={styles.headerText}>
+          <Title level={4} style={{ margin: 0 }}>
+            {user.fullName}
+          </Title>
+          <Text type="secondary">{user.email}</Text>
+          <RoleTag role={user.role} />
+        </div>
       </div>
       <Tabs
         items={[
@@ -110,7 +134,21 @@ function DrawerBody({ userId }: { userId: string }) {
             key: "profile",
             label: t("users.detail.tabProfile"),
             children: editing ? (
-              <Form form={form} layout="vertical" onFinish={handleSave} disabled={editMutation.isPending}>
+              // initialValues, not an imperative form.setFieldsValue() call
+              // fired before this Form ever mounts — officeId's Form.Item
+              // (preserve={false}, conditionally rendered on role) needs to
+              // read its starting value at the moment it actually registers
+              // itself, which initialValues guarantees and a pre-mount
+              // setFieldsValue call raced (fullName/role, both always-mounted
+              // fields, happened to show fine regardless; officeId didn't —
+              // real bug, not guessed at).
+              <Form
+                form={form}
+                layout="vertical"
+                onFinish={handleSave}
+                disabled={editMutation.isPending}
+                initialValues={{ fullName: user.fullName, role: user.role, officeId: user.officeId ?? undefined }}
+              >
                 {showEditAlert && (
                   <Alert
                     type="error"
@@ -142,29 +180,49 @@ function DrawerBody({ userId }: { userId: string }) {
               // status/office; email/password render locked (no action
               // here) since actions live in edit mode now, not the view.
               <div className={styles.profileView}>
-                <div className={styles.profileRow}>
-                  <span className={styles.profileLabel}>{t("users.form.email")}</span>
-                  <span>{user.email}</span>
+                <div className={styles.profileCard}>
+                  <div className={styles.profileRow}>
+                    <MailOutlined className={styles.profileIcon} />
+                    <div className={styles.profileRowText}>
+                      <span className={styles.profileLabel}>{t("users.form.email")}</span>
+                      <span>{user.email}</span>
+                    </div>
+                  </div>
+                  <div className={styles.profileRow}>
+                    <LockOutlined className={styles.profileIcon} />
+                    <div className={styles.profileRowText}>
+                      <span className={styles.profileLabel}>{t("users.form.password")}</span>
+                      <span>••••••••</span>
+                    </div>
+                  </div>
+                  <div className={styles.profileRow}>
+                    {user.isActive ? (
+                      <CheckCircleOutlined className={styles.profileIcon} />
+                    ) : (
+                      <CloseCircleOutlined className={styles.profileIcon} />
+                    )}
+                    <div className={styles.profileRowText}>
+                      <span className={styles.profileLabel}>{t("users.list.columns.status")}</span>
+                      <Space size="small">
+                        <Badge
+                          status={user.isActive ? "success" : "default"}
+                          text={t(user.isActive ? "users.status.active" : "users.status.inactive")}
+                        />
+                        {user.passwordResetRequested && <PasswordResetIcon size={14} />}
+                      </Space>
+                    </div>
+                  </div>
+                  <div className={styles.profileRow}>
+                    <ShopOutlined className={styles.profileIcon} />
+                    <div className={styles.profileRowText}>
+                      <span className={styles.profileLabel}>{t("users.list.columns.office")}</span>
+                      <span>
+                        {user.officeId ? (officeNameById.get(user.officeId) ?? user.officeId) : t("users.list.noOffice")}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className={styles.profileRow}>
-                  <span className={styles.profileLabel}>{t("users.form.password")}</span>
-                  <span>••••••••</span>
-                </div>
-                <div className={styles.profileRow}>
-                  <span className={styles.profileLabel}>{t("users.list.columns.status")}</span>
-                  <Badge
-                    status={user.isActive ? "success" : "default"}
-                    text={t(user.isActive ? "users.status.active" : "users.status.inactive")}
-                  />
-                </div>
-                <div className={styles.profileRow}>
-                  <span className={styles.profileLabel}>{t("users.list.columns.office")}</span>
-                  <span>
-                    {user.officeId ? (officeNameById.get(user.officeId) ?? user.officeId) : t("users.list.noOffice")}
-                  </span>
-                </div>
-                {user.passwordResetRequested && <Tag color="gold">{t("users.list.passwordResetBadge")}</Tag>}
-                <Button icon={<EditOutlined />} onClick={startEditing} className={styles.profileActions}>
+                <Button icon={<EditOutlined />} onClick={() => setEditing(true)} className={styles.profileActions}>
                   {t("users.detail.editButton")}
                 </Button>
               </div>
@@ -180,7 +238,9 @@ function DrawerBody({ userId }: { userId: string }) {
                   renderItem={(entry) => (
                     <List.Item>
                       <Space>
-                        <Tag>{t(`users.activityLog.${entry.eventType}`)}</Tag>
+                        <Tag color={ACTIVITY_EVENT_STYLE[entry.eventType].color} icon={ACTIVITY_EVENT_STYLE[entry.eventType].icon}>
+                          {t(`users.activityLog.${entry.eventType}`)}
+                        </Tag>
                         <span>{formatDate(entry.occurredAt)}</span>
                       </Space>
                     </List.Item>

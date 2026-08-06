@@ -36,6 +36,7 @@ export default function LoginPage() {
           <img src={logoUrl} alt="La Poste Tunisienne" className={styles.brandLogo} />
         </div>
         <span className={styles.brandName}>{t("app.title")}</span>
+        <span className={styles.brandAccent} />
       </div>
       <div className={styles.formPanel}>
         <div className={styles.formWrapper}>

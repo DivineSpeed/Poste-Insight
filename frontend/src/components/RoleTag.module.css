@@ -1,0 +1,13 @@
+.admin {
+  background: var(--border-subtle);
+  border-color: var(--brand-navy);
+  color: var(--brand-navy);
+  font-weight: 500;
+}
+
+.officeManager {
+  background: var(--surface-page);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  font-weight: 500;
+}

@@ -9,6 +9,8 @@ import "./i18n";
 import { queryClient } from "./queryClient";
 import { antdTheme } from "./theme/antdTheme";
 import { applyCssVariables } from "./theme/cssVariables";
+import "./theme/fonts.css";
+import "./theme/global.css";
 
 applyCssVariables();
 

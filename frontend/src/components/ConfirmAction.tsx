@@ -1,4 +1,5 @@
-import { Button, Popconfirm, Tooltip } from "antd";
+import { ExclamationCircleFilled } from "@ant-design/icons";
+import { Button, Popconfirm, Tooltip, theme } from "antd";
 import type { ReactNode } from "react";
 
 interface ConfirmActionProps {
@@ -33,6 +34,7 @@ export function ConfirmAction({
   onConfirm,
   children,
 }: ConfirmActionProps) {
+  const { token } = theme.useToken();
   const trigger = children ?? (
     <Button
       type="text"
@@ -52,7 +54,17 @@ export function ConfirmAction({
 
   return (
     <Tooltip title={tooltip}>
-      <Popconfirm title={confirmTitle} onConfirm={onConfirm} okType={danger ? "danger" : "primary"} placement="topRight">
+      <Popconfirm
+        title={confirmTitle}
+        onConfirm={onConfirm}
+        okType={danger ? "danger" : "primary"}
+        // A branded icon instead of AntD's default orange — navy for a
+        // routine confirm, the theme's own error color for a genuinely
+        // destructive one, so the icon's color already signals the risk
+        // level before reading the text.
+        icon={<ExclamationCircleFilled style={{ color: danger ? token.colorError : token.colorPrimary }} />}
+        placement="topRight"
+      >
         {trigger}
       </Popconfirm>
     </Tooltip>

@@ -1,7 +1,8 @@
 import { RedoOutlined } from "@ant-design/icons";
-import { Form, Input, Space } from "antd";
+import { Button, Form, Input, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import { ConfirmAction } from "../../components/ConfirmAction";
+import styles from "./PasswordField.module.css";
 
 // Never a real value — an Admin never sets or sees a password (modules.md:
 // always auto-generated server-side, emailed, never shown in the UI). Fed
@@ -10,7 +11,7 @@ import { ConfirmAction } from "../../components/ConfirmAction";
 const MASKED_PASSWORD_VALUE = "not-a-real-password";
 
 interface PasswordFieldProps {
-  /** Whether the regenerate icon performs a real action here. false in CreateUserModal (nothing to regenerate yet — the real password is generated server-side at submission) and in UserDetailDrawer's view mode; true only in the drawer's edit mode, where it replaces the old standalone "Réinitialiser le mot de passe" button. */
+  /** Whether the regenerate icon renders at all. false only in CreateUserModal (nothing to regenerate yet — the real password is generated server-side at submission) — no icon there rather than a disabled, inert one. true in UserDetailDrawer's edit mode, where it's a real action, replacing the old standalone "Réinitialiser le mot de passe" button. */
   editable: boolean;
   onRegenerate?: () => void;
   loading?: boolean;
@@ -28,14 +29,20 @@ export function PasswordField({ editable, onRegenerate, loading }: PasswordField
     <Form.Item label={t("users.form.password")} htmlFor="password-field-display">
       <Space.Compact style={{ width: "100%" }}>
         <Input.Password id="password-field-display" value={MASKED_PASSWORD_VALUE} disabled visibilityToggle={false} />
-        <ConfirmAction
-          tooltip={t("users.actions.resetPassword")}
-          icon={<RedoOutlined />}
-          disabled={!editable}
-          loading={editable ? loading : undefined}
-          confirmTitle={editable ? t("users.actions.resetPasswordConfirm") : undefined}
-          onConfirm={editable ? onRegenerate : undefined}
-        />
+        {editable && (
+          <ConfirmAction
+            tooltip={t("users.actions.resetPassword")}
+            confirmTitle={t("users.actions.resetPasswordConfirm")}
+            onConfirm={onRegenerate}
+          >
+            <Button
+              icon={<RedoOutlined />}
+              loading={loading}
+              className={styles.regenerateButton}
+              aria-label={t("users.actions.resetPassword")}
+            />
+          </ConfirmAction>
+        )}
       </Space.Compact>
     </Form.Item>
   );

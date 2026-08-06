@@ -1,16 +1,25 @@
-.page {
-  padding: 32px;
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-lg);
 }
 
-.header {
+/* Filters on the left, the primary Create action pinned to the far right —
+   no separate page-title header anymore, since AppTopbar already shows the
+   current page's title (see changelog.md). */
+.toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
 }
 
 .filters {
-  margin-bottom: 16px;
+  row-gap: var(--space-sm);
 }
 
 .searchInput {

@@ -22,7 +22,7 @@
   justify-content: center;
   position: relative;
   overflow: hidden;
-  padding: 48px;
+  padding: var(--space-xl);
 }
 
 /* Subtle full-panel texture instead of one localized glow — the "dot grid
@@ -46,7 +46,6 @@
   position: absolute;
   background-color: var(--brand-yellow);
   opacity: 0.16;
-  border-radius: 6px;
   transform: rotate(45deg);
   z-index: 0;
 }
@@ -81,30 +80,57 @@
   opacity: 0.2;
 }
 
+/* Diamond frame — same shape/treatment as AppSidebar's own logo badge
+   (sharp corners, thick yellow border, white fill, logo counter-rotated to
+   stay upright), sized up for this panel's hero moment. box-shadow reuses
+   --shadow-lg, which was itself seeded from this exact recipe when the
+   design system's shadow scale was built — see conventions.md. */
 .logoBadge {
+  width: 190px;
+  height: 190px;
   background-color: #ffffff;
-  border-radius: 24px;
-  padding: 28px 32px;
+  border: 6px solid var(--brand-yellow);
+  transform: rotate(45deg);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-lg);
   z-index: 1;
+  /* CSS transforms don't affect layout — a rotated square's rendered
+     bounding box is wider/taller than its own width/height (side*sqrt(2)),
+     so the diamond's actual bottom point extends ~42px past this box's
+     flow position ((190+2*6 border)*(sqrt(2)-1)/2). Without this, the
+     sibling below sits right up against — or under — the rotated tip
+     instead of a real gap below it. */
+  margin-bottom: 42px;
 }
 
 .brandLogo {
   width: 96px;
   height: auto;
   display: block;
+  transform: rotate(-45deg);
 }
 
 .brandName {
-  margin-top: 32px;
+  margin-top: var(--space-sm);
   color: #ffffff;
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
+  z-index: 1;
+}
+
+/* A small, restrained finishing touch under the wordmark — not a second
+   hero element (the two-tone wordmark restructure tried earlier was
+   reverted for exactly that reason, see changelog.md), just a thin brand
+   accent closing off the badge+name group. */
+.brandAccent {
+  margin-top: var(--space-sm);
+  width: 40px;
+  height: 3px;
+  background-color: var(--brand-yellow);
   z-index: 1;
 }
 
@@ -114,7 +140,7 @@
   align-items: center;
   justify-content: center;
   background-color: #ffffff;
-  padding: 48px;
+  padding: var(--space-xl);
 }
 
 .formWrapper {
@@ -124,7 +150,7 @@
 
 .title {
   color: var(--brand-navy);
-  margin-bottom: 32px;
+  margin-bottom: var(--space-lg);
 }
 
 .alert {
@@ -141,5 +167,5 @@
 
 .linkButtonSpaced {
   padding-left: 0;
-  margin-top: 8px;
+  margin-top: var(--space-xs);
 }

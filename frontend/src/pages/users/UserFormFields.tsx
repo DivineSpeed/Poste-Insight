@@ -1,3 +1,4 @@
+import { MailOutlined, ShopOutlined, TeamOutlined, UserOutlined } from "@ant-design/icons";
 import { Form, Input, Select } from "antd";
 import type { FormInstance } from "antd";
 import { useTranslation } from "react-i18next";
@@ -50,11 +51,11 @@ export function UserFormFields({ form, mode, email, onRegeneratePassword, regene
           validateFirst
           rules={[{ required: true, message: t("validation.required") }, zodFieldRule(createUserSchema, "email", t)]}
         >
-          <Input autoComplete="off" />
+          <Input prefix={<MailOutlined />} autoComplete="off" />
         </Form.Item>
       ) : (
         <Form.Item label={t("users.form.email")}>
-          <Input value={email} disabled />
+          <Input prefix={<MailOutlined />} value={email} disabled />
         </Form.Item>
       )}
       <PasswordField editable={mode === "edit"} onRegenerate={onRegeneratePassword} loading={regeneratingPassword} />
@@ -64,10 +65,13 @@ export function UserFormFields({ form, mode, email, onRegeneratePassword, regene
         validateFirst
         rules={[{ required: true, message: t("validation.required") }, zodFieldRule(editUserSchema, "fullName", t)]}
       >
-        <Input autoComplete="off" />
+        <Input prefix={<UserOutlined />} autoComplete="off" />
       </Form.Item>
       <Form.Item name="role" label={t("users.form.role")} rules={[{ required: true, message: t("validation.required") }]}>
-        <Select options={Object.values(USER_ROLE).map((value) => ({ label: t(`users.role.${value}`), value }))} />
+        <Select
+          prefix={<TeamOutlined />}
+          options={Object.values(USER_ROLE).map((value) => ({ label: t(`users.role.${value}`), value }))}
+        />
       </Form.Item>
       {role === USER_ROLE.OFFICE_MANAGER && (
         <Form.Item
@@ -83,7 +87,13 @@ export function UserFormFields({ form, mode, email, onRegeneratePassword, regene
           preserve={false}
           rules={[{ required: true, message: t("validation.required") }, zodFieldRule(editUserSchema, "officeId", t)]}
         >
-          <Select showSearch optionFilterProp="label" loading={officesLoading} options={officeSelectOptions} />
+          <Select
+            prefix={<ShopOutlined />}
+            showSearch
+            optionFilterProp="label"
+            loading={officesLoading}
+            options={officeSelectOptions}
+          />
         </Form.Item>
       )}
     </>
