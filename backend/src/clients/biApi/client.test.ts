@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { getOffices } from "./client";
+import { getAnomalies, getKpis, getOffices } from "./client";
 import { fetchFromBiApi } from "./client.http";
+
+// mock-bi-api's generated history is anchored to "today" at generation
+// time, not a fixed calendar year — compute test ranges relative to now
+// instead of a literal that would drift out of range over time.
+function daysAgo(n: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - n);
+  return date.toISOString().slice(0, 10);
+}
 
 // Runs against the real mock-bi-api service (reachable on the Docker
 // network as configured by BI_API_BASE_URL) rather than a mocked fetch —
@@ -21,5 +30,63 @@ describe("getOffices", () => {
 describe("fetchFromBiApi", () => {
   it("throws on a non-OK response", async () => {
     await expect(fetchFromBiApi("/this-path-does-not-exist")).rejects.toThrow(/failed: 404/);
+  });
+});
+
+describe("getKpis", () => {
+  it("fetches and validates real /kpis rows from mock-bi-api", async () => {
+    const rows = await getKpis({ from: daysAgo(400), to: daysAgo(395) });
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0]).toMatchObject({
+      periodStart: expect.any(String),
+      officeId: expect.any(String),
+      clientsCount: expect.any(Number),
+    });
+  });
+
+  it("narrows results with officeId", async () => {
+    const rows = await getKpis({ officeId: "bureau-001", from: daysAgo(400), to: daysAgo(370) });
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.officeId).toBe("bureau-001");
+    }
+  });
+
+  it("aggregates when granularity=monthly", async () => {
+    const daily = await getKpis({ officeId: "bureau-001", from: daysAgo(400), to: daysAgo(370), granularity: "daily" });
+    const monthly = await getKpis({
+      officeId: "bureau-001",
+      from: daysAgo(400),
+      to: daysAgo(370),
+      granularity: "monthly",
+    });
+
+    expect(monthly.length).toBeGreaterThan(0);
+    expect(monthly.length).toBeLessThan(daily.length);
+  });
+});
+
+describe("getAnomalies", () => {
+  it("fetches and validates real /anomalies rows from mock-bi-api", async () => {
+    const rows = await getAnomalies();
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0]).toMatchObject({
+      id: expect.any(String),
+      occurredAt: expect.any(String),
+      officeId: expect.any(String),
+      anomalyScore: expect.any(Number),
+    });
+  });
+
+  it("narrows results with officeId", async () => {
+    const rows = await getAnomalies({ officeId: "bureau-003" });
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.officeId).toBe("bureau-003");
+    }
   });
 });

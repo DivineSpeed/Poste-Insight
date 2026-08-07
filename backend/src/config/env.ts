@@ -18,6 +18,22 @@ const envSchema = z.object({
   BI_API_KEY: z.string().min(1),
   KPI_PREDICTIONS_POLL_CRON: z.string().min(1),
   ANOMALIES_POLL_CRON: z.string().min(1),
+  // How far back the one-time KPI backfill reaches (kpi.service.ts).
+  // Deliberately NOT tied to mock-bi-api's own arbitrary 2-year generated
+  // range — API-CONTRACT.md makes no claim about the real BI/ML
+  // warehouse's actual historical depth, and asking for more than exists
+  // is harmless (the API just returns fewer rows), so the default errs
+  // generous (5 years) rather than truncating a real deployment's history.
+  KPI_BACKFILL_DAYS: z.coerce.number().default(1825),
+  // How far back each recurring poll tick re-fetches/re-upserts — cheap
+  // idempotent slack for late corrections/reconciliation on the BI/ML
+  // side and for our own downtime between ticks, not a freshness
+  // requirement (see kpi.service.ts/anomaly.service.ts). Anomalies' window
+  // is shorter than KPI's — an anomaly is one operation being scored by
+  // the ML model, plausibly a much shorter lag than a financial/logistics
+  // aggregate being reconciled.
+  KPI_ROLLING_WINDOW_DAYS: z.coerce.number().default(30),
+  ANOMALY_ROLLING_WINDOW_DAYS: z.coerce.number().default(7),
   LLM_API_BASE_URL: z.string().min(1),
   LLM_API_KEY: z.string().optional().default(""),
   SMTP_HOST: z.string().min(1),

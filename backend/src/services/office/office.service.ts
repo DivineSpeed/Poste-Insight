@@ -1,5 +1,7 @@
+import { Prisma } from "@prisma/client";
 import type { Office } from "@prisma/client";
 import { getOffices } from "../../clients/biApi/client";
+import { bulkUpsert } from "../../lib/bulkUpsert";
 import { prisma } from "../../lib/prisma";
 
 // Read side for module B's office-assignment picker/filter (and any future
@@ -15,13 +17,11 @@ export async function listOffices(): Promise<Office[]> {
 export async function syncOfficesFromBiApi(): Promise<void> {
   const offices = await getOffices();
 
-  await Promise.all(
-    offices.map((office) =>
-      prisma.office.upsert({
-        where: { id: office.id },
-        create: office,
-        update: { name: office.name, region: office.region },
-      }),
-    ),
-  );
+  await bulkUpsert({
+    table: "Office",
+    conflictColumns: ["id"],
+    insertColumns: ["id", "name", "region"],
+    updateColumns: ["name", "region"],
+    rows: offices.map((office) => Prisma.sql`${office.id}, ${office.name}, ${office.region}`),
+  });
 }

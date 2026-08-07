@@ -4,6 +4,7 @@
 // itself needs to change; the server never regenerates this on its own.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { officeIdForIndex, TOTAL_OFFICES } from "./lib/officeArchetypes";
 
 // Tunisia's 24 governorates.
 const REGIONS = [
@@ -33,7 +34,6 @@ const REGIONS = [
   "Tataouine",
 ] as const;
 
-const TOTAL_OFFICES = 100;
 // Every 20th office (5 of 100) hasn't been categorized into a region yet —
 // exercises API-CONTRACT.md's documented nullable `region` case. Their name
 // deliberately doesn't reference a region either, since "uncategorized"
@@ -52,7 +52,7 @@ function generateBureaus(): Bureau[] {
   let uncategorizedCount = 0;
 
   for (let i = 1; i <= TOTAL_OFFICES; i++) {
-    const id = `bureau-${String(i).padStart(3, "0")}`;
+    const id = officeIdForIndex(i);
 
     if (i % UNCATEGORIZED_EVERY_N === 0) {
       uncategorizedCount += 1;

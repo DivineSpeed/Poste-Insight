@@ -1,5 +1,7 @@
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { initializeAnomaliesCache, startAnomaliesPollJob } from "./jobs/anomaliesPoll.job";
+import { initializeKpiPredictionsCache, startKpiPredictionsPollJob } from "./jobs/kpiPredictionsPoll.job";
 import { logger } from "./lib/logger";
 import { withRetry } from "./lib/withRetry";
 import { seedBootstrapAdmin } from "./services/adminBootstrap/adminBootstrap.service";
@@ -31,7 +33,28 @@ async function main() {
     onRetry: (attempt, retries) =>
       logger.warn(`Office sync attempt ${attempt}/${retries} failed, retrying...`),
   })
-    .then(() => logger.info("Office sync from BI/ML API completed"))
+    .then(() => {
+      logger.info("Office sync from BI/ML API completed");
+
+      // KpiSnapshot/Anomaly rows both carry a real FK to Office, so their
+      // cache init can't run until offices actually exist — chained here
+      // rather than fired independently alongside office sync.
+      withRetry(initializeKpiPredictionsCache, {
+        onRetry: (attempt, retries) =>
+          logger.warn(`KPI cache init attempt ${attempt}/${retries} failed, retrying...`),
+      })
+        .then(() => logger.info("KPI cache initialized"))
+        .catch((error: unknown) => logger.error({ err: error }, "KPI cache init failed"))
+        .finally(() => startKpiPredictionsPollJob());
+
+      withRetry(initializeAnomaliesCache, {
+        onRetry: (attempt, retries) =>
+          logger.warn(`Anomalies cache init attempt ${attempt}/${retries} failed, retrying...`),
+      })
+        .then(() => logger.info("Anomalies cache initialized"))
+        .catch((error: unknown) => logger.error({ err: error }, "Anomalies cache init failed"))
+        .finally(() => startAnomaliesPollJob());
+    })
     .catch((error: unknown) => logger.error({ err: error }, "Office sync from BI/ML API failed"));
 }
 

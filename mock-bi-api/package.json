@@ -13,7 +13,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm run typecheck && npm run lint && npm run build",
-    "generate:bureaus": "tsx scripts/generate-bureaus.ts"
+    "generate:bureaus": "tsx scripts/generate-bureaus.ts",
+    "generate:kpis": "tsx scripts/generate-kpis.ts",
+    "generate:anomalies": "tsx scripts/generate-anomalies.ts",
+    "generate:all": "npm run generate:bureaus && npm run generate:kpis && npm run generate:anomalies"
   },
   "engines": {
     "node": ">=20.0.0"

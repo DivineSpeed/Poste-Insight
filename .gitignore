@@ -1,5 +1,8 @@
 # Personal / not for the public repo
 CLAUDE.md
+.agents
+skills-lock.json
+mock-bi-api/src/data
 
 docs/OLD-REPORT
 

@@ -1,6 +1,8 @@
 import express, { type Express } from "express";
 import { requireApiKey } from "./middleware/requireApiKey";
+import { anomaliesRouter } from "./routes/anomalies.route";
 import { bureausRouter } from "./routes/bureaus.route";
+import { kpisRouter } from "./routes/kpis.route";
 
 export function createApp(): Express {
   const app = express();
@@ -12,6 +14,8 @@ export function createApp(): Express {
   });
 
   app.use("/bureaus", requireApiKey, bureausRouter);
+  app.use("/kpis", requireApiKey, kpisRouter);
+  app.use("/anomalies", requireApiKey, anomaliesRouter);
 
   return app;
 }
