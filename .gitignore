@@ -3,6 +3,7 @@ CLAUDE.md
 .agents
 skills-lock.json
 mock-bi-api/src/data
+docs/modelling/backlog-and-refinement.tex
 
 docs/OLD-REPORT
 

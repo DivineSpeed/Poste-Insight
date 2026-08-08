@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../lib/prisma";
 import { resetDatabase } from "../../test/resetDatabase";
 import { syncOfficesFromBiApi } from "../office/office.service";
-import { backfillAnomalyHistory, upsertAnomalies } from "./anomaly.service";
+import { backfillAnomalyHistory, getAnomalyById, listAnomalies, upsertAnomalies } from "./anomaly.service";
 
 // Anomaly.officeId is a real FK to Office — offices must exist first, same
 // dependency the poll job itself respects (see index.ts wiring).
@@ -75,5 +75,49 @@ describe("backfillAnomalyHistory", () => {
     for (const anomaly of anomalies) {
       expect(anomaly.anomalyScore.toNumber()).toBeGreaterThanOrEqual(0.5);
     }
+  });
+});
+
+describe("listAnomalies", () => {
+  beforeEach(async () => {
+    await upsertAnomalies([
+      { id: "anm-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
+      { id: "anm-2", occurredAt: "2026-01-03", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
+      { id: "anm-3", occurredAt: "2026-01-02", officeId: "bureau-002", anomalyScore: 0.7, details: {} },
+    ]);
+  });
+
+  it("returns every anomaly most-recent-first by default", async () => {
+    const result = await listAnomalies({});
+    expect(result.anomalies.map((a) => a.id)).toEqual(["anm-2", "anm-3", "anm-1"]);
+    expect(result.total).toBe(3);
+  });
+
+  it("filters by officeId", async () => {
+    const result = await listAnomalies({ officeId: "bureau-002" });
+    expect(result.anomalies.map((a) => a.id)).toEqual(["anm-3"]);
+    expect(result.total).toBe(1);
+  });
+
+  it("paginates using the shared resolvePagination helper", async () => {
+    const result = await listAnomalies({ page: 2, pageSize: 2 });
+    expect(result.anomalies.map((a) => a.id)).toEqual(["anm-1"]);
+    expect(result.page).toBe(2);
+    expect(result.pageSize).toBe(2);
+    expect(result.total).toBe(3);
+  });
+});
+
+describe("getAnomalyById", () => {
+  it("returns the anomaly when it exists", async () => {
+    await upsertAnomalies([{ id: "anm-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} }]);
+
+    const anomaly = await getAnomalyById("anm-1");
+    expect(anomaly?.id).toBe("anm-1");
+  });
+
+  it("returns null when it doesn't exist", async () => {
+    const anomaly = await getAnomalyById("does-not-exist");
+    expect(anomaly).toBeNull();
   });
 });

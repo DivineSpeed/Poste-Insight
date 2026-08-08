@@ -34,8 +34,21 @@ const envSchema = z.object({
   // aggregate being reconciled.
   KPI_ROLLING_WINDOW_DAYS: z.coerce.number().default(30),
   ANOMALY_ROLLING_WINDOW_DAYS: z.coerce.number().default(7),
+  // Always the OpenAI-compatible `/chat/completions` shape at this base —
+  // both Ollama and a hosted provider (Mistral, ...) serve that same shape
+  // at their own `/v1` root, which is what keeps the provider swap a
+  // config-only change (clients/llm/client.ts).
   LLM_API_BASE_URL: z.string().min(1),
   LLM_API_KEY: z.string().optional().default(""),
+  LLM_MODEL: z.string().min(1),
+  // Caps simultaneous LLM calls (p-queue) so a burst of anomalies in one
+  // poll cycle can't overwhelm a self-hosted Ollama instance.
+  LLM_ANALYSIS_CONCURRENCY: z.coerce.number().default(3),
+  // Re-enqueues anomalies stuck at analysisStatus=PENDING longer than the
+  // stale threshold below (a failed LLM call or a restart mid-analysis) —
+  // see services/anomaly/anomalyAnalysis.service.ts.
+  ANOMALY_ANALYSIS_SWEEP_CRON: z.string().min(1),
+  ANOMALY_ANALYSIS_STALE_MINUTES: z.coerce.number().default(15),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number(),
   SMTP_FROM: z.string().min(1),

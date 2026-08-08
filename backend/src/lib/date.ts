@@ -15,3 +15,12 @@ export function addDays(date: Date, days: number): Date {
 export function subtractDays(date: Date, days: number): Date {
   return addDays(date, -days);
 }
+
+// Minute-granularity sibling of subtractDays — the stale-pending analysis
+// sweep's threshold (services/anomaly/anomalyAnalysis.queue.ts) is on the
+// order of minutes, not days.
+export function subtractMinutes(date: Date, minutes: number): Date {
+  const result = new Date(date);
+  result.setUTCMinutes(result.getUTCMinutes() - minutes);
+  return result;
+}

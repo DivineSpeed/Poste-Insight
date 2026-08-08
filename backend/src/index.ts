@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { startAnomalyAnalysisSweepJob } from "./jobs/anomalyAnalysisSweep.job";
 import { initializeAnomaliesCache, startAnomaliesPollJob } from "./jobs/anomaliesPoll.job";
 import { initializeKpiPredictionsCache, startKpiPredictionsPollJob } from "./jobs/kpiPredictionsPoll.job";
 import { logger } from "./lib/logger";
@@ -53,7 +54,10 @@ async function main() {
       })
         .then(() => logger.info("Anomalies cache initialized"))
         .catch((error: unknown) => logger.error({ err: error }, "Anomalies cache init failed"))
-        .finally(() => startAnomaliesPollJob());
+        .finally(() => {
+          startAnomaliesPollJob();
+          startAnomalyAnalysisSweepJob();
+        });
     })
     .catch((error: unknown) => logger.error({ err: error }, "Office sync from BI/ML API failed"));
 }

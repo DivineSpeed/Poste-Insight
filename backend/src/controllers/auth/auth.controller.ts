@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 import { AUTH_COOKIE_NAME, authCookieOptions, clearAuthCookie } from "../../lib/authCookie";
-import { ERROR_CODES } from "../../lib/errorCodes";
-import { AppError } from "../../lib/errors";
+import { requireUser } from "../../lib/requireUser";
 import * as authService from "../../services/auth/auth.service";
 import { loginSchema } from "./auth.controller.schemas";
 
@@ -15,11 +14,9 @@ export async function login(req: Request, res: Response): Promise<void> {
 }
 
 export async function logout(req: Request, res: Response): Promise<void> {
-  if (!req.user) {
-    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, "Not authenticated");
-  }
+  const user = requireUser(req);
 
-  await authService.recordLogout(req.user);
+  await authService.recordLogout(user);
   clearAuthCookie(res);
   res.json({ success: true, data: null });
 }
@@ -30,9 +27,7 @@ export async function logout(req: Request, res: Response): Promise<void> {
 // Sits behind requireAuth (routes/auth.route.ts), which already re-validates
 // the session on every request, so req.user is guaranteed populated here.
 export function me(req: Request, res: Response): void {
-  if (!req.user) {
-    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, "Not authenticated");
-  }
+  const user = requireUser(req);
 
-  res.json({ success: true, data: { user: authService.toSessionUser(req.user) } });
+  res.json({ success: true, data: { user: authService.toSessionUser(user) } });
 }

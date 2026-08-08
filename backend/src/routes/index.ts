@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { anomaliesRouter } from "./anomalies.route";
 import { authRouter } from "./auth.route";
 import { healthRouter } from "./health.route";
 import { officesRouter } from "./offices.route";
@@ -10,3 +11,4 @@ router.use("/health", healthRouter);
 router.use("/auth", authRouter);
 router.use("/users", usersRouter);
 router.use("/offices", officesRouter);
+router.use("/anomalies", anomaliesRouter);

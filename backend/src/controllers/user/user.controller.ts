@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
-import { ERROR_CODES } from "../../lib/errorCodes";
-import { AppError } from "../../lib/errors";
+import { requireUser } from "../../lib/requireUser";
 import * as userService from "../../services/user/user.service";
 import {
   createUserSchema,
@@ -8,17 +7,6 @@ import {
   listUsersQuerySchema,
   setActiveSchema,
 } from "./user.controller.schemas";
-
-// requireAuth (mounted ahead of every route in users.route.ts) always
-// populates req.user before a controller runs — this is a defensive
-// type-narrowing check, not an expected runtime path, matching
-// auth.controller.ts's logout handler.
-function actingUserId(req: Request): string {
-  if (!req.user) {
-    throw new AppError(401, ERROR_CODES.UNAUTHENTICATED, "Not authenticated");
-  }
-  return req.user.id;
-}
 
 export async function list(req: Request, res: Response): Promise<void> {
   const query = listUsersQuerySchema.parse(req.query);
@@ -39,18 +27,18 @@ export async function detail(req: Request, res: Response): Promise<void> {
 
 export async function edit(req: Request, res: Response): Promise<void> {
   const body = editUserSchema.parse(req.body);
-  const user = await userService.editUser(req.params.id, body, actingUserId(req));
+  const user = await userService.editUser(req.params.id, body, requireUser(req).id);
   res.json({ success: true, data: { user } });
 }
 
 export async function setActive(req: Request, res: Response): Promise<void> {
   const body = setActiveSchema.parse(req.body);
-  const user = await userService.setActive(req.params.id, body.isActive, actingUserId(req));
+  const user = await userService.setActive(req.params.id, body.isActive, requireUser(req).id);
   res.json({ success: true, data: { user } });
 }
 
 export async function forceLogout(req: Request, res: Response): Promise<void> {
-  const user = await userService.forceLogout(req.params.id, actingUserId(req));
+  const user = await userService.forceLogout(req.params.id, requireUser(req).id);
   res.json({ success: true, data: { user } });
 }
 
@@ -60,6 +48,6 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
 }
 
 export async function remove(req: Request, res: Response): Promise<void> {
-  await userService.deleteUser(req.params.id, actingUserId(req));
+  await userService.deleteUser(req.params.id, requireUser(req).id);
   res.json({ success: true, data: null });
 }

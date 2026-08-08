@@ -1,9 +1,11 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type Anomaly } from "@prisma/client";
 import { getAnomalies } from "../../clients/biApi/client";
 import type { AnomalyRow } from "../../clients/biApi/client.schemas";
 import { env } from "../../config/env";
 import { bulkUpsert } from "../../lib/bulkUpsert";
 import { formatDateOnly, subtractDays } from "../../lib/date";
+import { resolvePagination } from "../../lib/pagination";
+import { prisma } from "../../lib/prisma";
 import { ANOMALY_SCORE_CUTOFF } from "./anomaly.constants";
 
 // Upsert by id — Anomaly.id IS the BI/ML side's own external id, same
@@ -52,4 +54,31 @@ export async function refreshAnomalyRollingWindow(): Promise<void> {
   const from = subtractDays(to, env.ANOMALY_ROLLING_WINDOW_DAYS - 1);
   const rows = await getAnomalies({ from: formatDateOnly(from), to: formatDateOnly(to) });
   await upsertAnomalies(rows);
+}
+
+export interface ListAnomaliesParams {
+  officeId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// Module E: "most-recent-first by default" — a fixed orderBy, no sortBy
+// param, matching refinement.md's documented scope (only an office filter
+// is called for, not a general-purpose sortable table like Users).
+export async function listAnomalies(
+  params: ListAnomaliesParams,
+): Promise<{ anomalies: Anomaly[]; total: number; page: number; pageSize: number }> {
+  const { page, pageSize, skip, take } = resolvePagination(params);
+  const where: Prisma.AnomalyWhereInput = { ...(params.officeId ? { officeId: params.officeId } : {}) };
+
+  const [anomalies, total] = await Promise.all([
+    prisma.anomaly.findMany({ where, orderBy: { occurredAt: "desc" }, skip, take }),
+    prisma.anomaly.count({ where }),
+  ]);
+
+  return { anomalies, total, page, pageSize };
+}
+
+export async function getAnomalyById(id: string): Promise<Anomaly | null> {
+  return prisma.anomaly.findUnique({ where: { id } });
 }

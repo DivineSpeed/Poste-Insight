@@ -4,6 +4,7 @@ import { ERROR_CODES } from "../../lib/errorCodes";
 import { AppError } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { normalizeEmail } from "../../lib/normalizeEmail";
+import { resolvePagination } from "../../lib/pagination";
 import { generatePassword, hashPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
 
@@ -94,13 +95,10 @@ export interface ListUsersParams {
   sortOrder?: "asc" | "desc";
 }
 
-const MAX_PAGE_SIZE = 100;
-
 export async function listUsers(
   params: ListUsersParams,
 ): Promise<{ users: PublicUser[]; total: number; page: number; pageSize: number }> {
-  const page = params.page && params.page > 0 ? params.page : 1;
-  const pageSize = Math.min(params.pageSize && params.pageSize > 0 ? params.pageSize : 20, MAX_PAGE_SIZE);
+  const { page, pageSize, skip, take } = resolvePagination(params);
 
   const where: Prisma.UserWhereInput = {
     ...(params.role ? { role: params.role } : {}),
@@ -120,8 +118,8 @@ export async function listUsers(
     prisma.user.findMany({
       where,
       orderBy: { [params.sortBy ?? "fullName"]: params.sortOrder ?? "asc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      skip,
+      take,
       select: USER_PUBLIC_SELECT,
     }),
     prisma.user.count({ where }),

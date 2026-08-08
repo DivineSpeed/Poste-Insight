@@ -139,10 +139,15 @@ model Anomaly {
   severity       AnomalySeverity?
   patternInsight String?
   analysisStatus AnalysisStatus   @default(PENDING)
+  // When we first wrote this row (not occurredAt, which is the operation's
+  // own event time) — what the stale-pending sweep measures against to
+  // find analysis that's been stuck at PENDING too long (module I).
+  createdAt      DateTime         @default(now())
 
   office Office @relation(fields: [officeId], references: [id])
 
   @@index([officeId, occurredAt])
+  @@index([analysisStatus, createdAt])
 }
 
 enum AnomalySeverity {
