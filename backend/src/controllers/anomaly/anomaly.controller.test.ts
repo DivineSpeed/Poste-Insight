@@ -39,6 +39,13 @@ beforeEach(async () => {
     { id: "anm-office-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
     { id: "anm-office-2", occurredAt: "2026-01-02", officeId: "bureau-002", anomalyScore: 0.7, details: {} },
   ]);
+  // upsertAnomalies never touches analysisStatus — mark both COMPLETED so
+  // list/detail actually surface them (module I: a still-PENDING anomaly
+  // is invisible everywhere until analysis finishes).
+  await prisma.anomaly.updateMany({
+    where: { id: { in: ["anm-office-1", "anm-office-2"] } },
+    data: { analysisStatus: "COMPLETED" },
+  });
 });
 
 describe("GET /anomalies", () => {
@@ -66,6 +73,27 @@ describe("GET /anomalies", () => {
 
     const filtered = await request(app).get("/anomalies?officeId=bureau-002").set("Cookie", cookie);
     expect(filtered.body.data.anomalies.map((a: { id: string }) => a.id)).toEqual(["anm-office-2"]);
+  });
+
+  it("serializes anomalyScore as a JSON number, not Prisma Decimal's default string", async () => {
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/anomalies").set("Cookie", cookie);
+    for (const anomaly of response.body.data.anomalies as { anomalyScore: unknown }[]) {
+      expect(typeof anomaly.anomalyScore).toBe("number");
+    }
+  });
+
+  it("never lists a still-PENDING anomaly", async () => {
+    await upsertAnomalies([
+      { id: "anm-pending", occurredAt: "2026-01-03", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
+    ]);
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/anomalies").set("Cookie", cookie);
+    expect(response.body.data.anomalies.map((a: { id: string }) => a.id)).not.toContain("anm-pending");
   });
 });
 
@@ -102,6 +130,17 @@ describe("GET /anomalies/:id", () => {
 
     const response = await request(app).get("/anomalies/anm-office-2").set("Cookie", cookie);
     expect(response.status).toBe(200);
+  });
+
+  it("returns 404 for a still-PENDING anomaly, same as a non-existent one", async () => {
+    await upsertAnomalies([
+      { id: "anm-pending", occurredAt: "2026-01-03", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
+    ]);
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/anomalies/anm-pending").set("Cookie", cookie);
+    expect(response.status).toBe(404);
   });
 });
 

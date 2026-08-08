@@ -1,0 +1,148 @@
+import { EyeOutlined } from "@ant-design/icons";
+import { Alert, Select, Space, Table } from "antd";
+import type { TableProps } from "antd";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import type { AnomalySummary, ListAnomaliesParams } from "../../api/anomalies.api";
+import { USER_ROLE } from "../../api/enums.generated";
+import { useAuth } from "../../auth/AuthContext";
+import { ConfirmAction } from "../../components/ConfirmAction";
+import { SeverityTag } from "../../components/SeverityTag";
+import { ANOMALIES_LIST_KEY, useAnomaliesList, useNewAnomaliesBanner } from "../../hooks/useAnomalies";
+import { useOfficeNameById, useOfficesGroupedByRegion } from "../../hooks/useOffices";
+import { formatDate } from "../../lib/formatDate";
+import { AnomalyDetailDrawer } from "./AnomalyDetailDrawer";
+import styles from "./AnomaliesListPage.module.css";
+
+const DEFAULT_PAGE_SIZE = 10;
+
+// Module E's <<Consult anomaly alerts>> use case (refinement.md) — one
+// reusable list, not a C/D-style Office/Network split (anomalies are
+// discrete events, no network aggregate to build). Office Manager sees it
+// pre-filtered to their own office (office column/filter hidden, always
+// the same value, and the server already scopes both the query and the
+// live SSE stream); Admin sees all offices by default with an office
+// filter. Live updates surface as a dismissible "N new" banner rather than
+// silently mutating the table — see useNewAnomaliesBanner's own reasoning.
+export default function AnomaliesListPage() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const isOfficeManager = user?.role === USER_ROLE.OFFICE_MANAGER;
+
+  const [params, setParams] = useState<ListAnomaliesParams>({ page: 1 });
+  const [selectedAnomalyId, setSelectedAnomalyId] = useState<string | null>(null);
+
+  const { data, isLoading } = useAnomaliesList(params);
+  const officeNameById = useOfficeNameById();
+  const { data: officeGroups } = useOfficesGroupedByRegion();
+  const { newCount, clear: clearNewCount } = useNewAnomaliesBanner(params.officeId);
+
+  const officeSelectOptions = useMemo(
+    () =>
+      officeGroups.map((group) => ({
+        label: group.label,
+        options: group.offices.map((office) => ({ label: office.name, value: office.id })),
+      })),
+    [officeGroups],
+  );
+
+  const handleTableChange: NonNullable<TableProps<AnomalySummary>["onChange"]> = (pagination) => {
+    setParams((prev) => ({ ...prev, page: pagination.current ?? 1 }));
+  };
+
+  const showNewAnomalies = () => {
+    clearNewCount();
+    setParams((prev) => ({ ...prev, page: 1 }));
+    void queryClient.invalidateQueries({ queryKey: ANOMALIES_LIST_KEY });
+  };
+
+  const columns: TableProps<AnomalySummary>["columns"] = [
+    {
+      title: t("anomalies.list.columns.occurredAt"),
+      dataIndex: "occurredAt",
+      key: "occurredAt",
+      render: (occurredAt: string) => formatDate(occurredAt),
+    },
+    ...(isOfficeManager
+      ? []
+      : [
+          {
+            title: t("anomalies.list.columns.office"),
+            dataIndex: "officeId",
+            key: "officeId",
+            render: (officeId: string) => officeNameById.get(officeId) ?? officeId,
+          },
+        ]),
+    {
+      title: t("anomalies.list.columns.severity"),
+      dataIndex: "severity",
+      key: "severity",
+      render: (severity: AnomalySummary["severity"]) => severity && <SeverityTag severity={severity} />,
+    },
+    {
+      title: t("anomalies.list.columns.description"),
+      dataIndex: "description",
+      key: "description",
+      render: (description: string | null) => <span className={styles.descriptionCell}>{description}</span>,
+    },
+    {
+      title: t("anomalies.list.columns.actions"),
+      key: "actions",
+      render: (_value: unknown, record: AnomalySummary) => (
+        <ConfirmAction tooltip={t("anomalies.actions.view")} icon={<EyeOutlined />} onClick={() => setSelectedAnomalyId(record.id)} />
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <div className={styles.card}>
+        {newCount > 0 && (
+          <Alert
+            className={styles.banner}
+            type="info"
+            showIcon
+            message={t("anomalies.list.newAnomalies", { count: newCount })}
+            action={
+              <a role="button" onClick={showNewAnomalies}>
+                {t("anomalies.list.showNew")}
+              </a>
+            }
+          />
+        )}
+        {!isOfficeManager && (
+          <div className={styles.toolbar}>
+            <Space className={styles.filters} wrap>
+              <Select<string | undefined>
+                placeholder={t("anomalies.list.filters.officeAll")}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                className={styles.filterSelect}
+                options={officeSelectOptions}
+                onChange={(value) => setParams((prev) => ({ ...prev, page: 1, officeId: value }))}
+              />
+            </Space>
+          </div>
+        )}
+        <Table<AnomalySummary>
+          rowKey="id"
+          loading={isLoading}
+          dataSource={data?.anomalies ?? []}
+          columns={columns}
+          onChange={handleTableChange}
+          pagination={{
+            current: data?.page ?? params.page,
+            pageSize: data?.pageSize ?? DEFAULT_PAGE_SIZE,
+            total: data?.total ?? 0,
+            showSizeChanger: false,
+            showTotal: (total, range) => t("anomalies.list.paginationTotal", { from: range[0], to: range[1], total }),
+          }}
+        />
+      </div>
+      <AnomalyDetailDrawer anomalyId={selectedAnomalyId} onClose={() => setSelectedAnomalyId(null)} />
+    </>
+  );
+}

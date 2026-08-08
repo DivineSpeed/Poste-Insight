@@ -1,0 +1,107 @@
+import { AlertOutlined, ShopOutlined } from "@ant-design/icons";
+import { Alert, Descriptions, Drawer, Spin, Typography } from "antd";
+import { useTranslation } from "react-i18next";
+import { SeverityTag } from "../../components/SeverityTag";
+import { useAnomaly } from "../../hooks/useAnomalies";
+import { useOfficeNameById } from "../../hooks/useOffices";
+import { formatDate } from "../../lib/formatDate";
+import styles from "./AnomalyDetailDrawer.module.css";
+
+const { Title, Text } = Typography;
+
+interface AnomalyDetailDrawerProps {
+  anomalyId: string | null;
+  onClose: () => void;
+}
+
+// Module E: "no status/acknowledgment workflow" — unlike UserDetailDrawer,
+// purely view-only, no edit toggle. Drawer over AnomaliesListPage via local
+// component state, same established pattern (conventions.md's Detail/
+// create UI shape section) — fetches by id via useAnomaly(id) so it's
+// always cache-fresh after a live SSE update, rather than being handed a
+// full row object from the table.
+export function AnomalyDetailDrawer({ anomalyId, onClose }: AnomalyDetailDrawerProps) {
+  const { t } = useTranslation();
+
+  return (
+    <Drawer open={anomalyId !== null} onClose={onClose} width={480} title={t("anomalies.detail.title")} destroyOnHidden>
+      {/* key={anomalyId}: fresh DrawerBody instance per selection, same
+      reasoning as UserDetailDrawer.tsx. */}
+      {anomalyId && <DrawerBody key={anomalyId} anomalyId={anomalyId} />}
+    </Drawer>
+  );
+}
+
+function DrawerBody({ anomalyId }: { anomalyId: string }) {
+  const { t } = useTranslation();
+  const { data: anomaly, isLoading } = useAnomaly(anomalyId);
+  const officeNameById = useOfficeNameById();
+
+  if (isLoading || !anomaly) {
+    return (
+      <div className={styles.loading}>
+        <Spin />
+      </div>
+    );
+  }
+
+  const detailsEntries = Object.entries(anomaly.details);
+
+  return (
+    <>
+      <div className={styles.header}>
+        {anomaly.severity && <SeverityTag severity={anomaly.severity} />}
+        <Text type="secondary">{formatDate(anomaly.occurredAt)}</Text>
+      </div>
+
+      <Title level={5}>{t("anomalies.detail.description")}</Title>
+      <Text className={styles.description}>{anomaly.description}</Text>
+
+      <div className={styles.infoCard}>
+        <div className={styles.infoRow}>
+          <ShopOutlined className={styles.infoIcon} />
+          <div className={styles.infoRowText}>
+            <span className={styles.infoLabel}>{t("anomalies.list.columns.office")}</span>
+            <span>{officeNameById.get(anomaly.officeId) ?? anomaly.officeId}</span>
+          </div>
+        </div>
+        <div className={styles.infoRow}>
+          <AlertOutlined className={styles.infoIcon} />
+          <div className={styles.infoRowText}>
+            <span className={styles.infoLabel}>{t("anomalies.detail.anomalyScore")}</span>
+            <span>{anomaly.anomalyScore.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Omitted entirely when null, never shown empty — refinement.md's
+      documented exception for an isolated (non-recurring) occurrence. */}
+      {anomaly.patternInsight && (
+        <Alert
+          className={styles.patternInsight}
+          type="info"
+          showIcon
+          message={t("anomalies.detail.patternInsightTitle")}
+          description={anomaly.patternInsight}
+        />
+      )}
+
+      <Title level={5} className={styles.detailsTitle}>
+        {t("anomalies.detail.rawDetails")}
+      </Title>
+      {/* Generic key-value rendering, no fixed shape assumed — matches
+      API-CONTRACT.md's design (details' keys vary record-to-record). */}
+      {detailsEntries.length === 0 ? (
+        <Text type="secondary">{t("anomalies.detail.noDetails")}</Text>
+      ) : (
+        <Descriptions bordered column={1} size="small">
+          {detailsEntries.map(([key, value]) => (
+            <Descriptions.Item key={key} label={key}>
+              {String(value)}
+            </Descriptions.Item>
+          ))}
+        </Descriptions>
+      )}
+    </>
+  );
+}

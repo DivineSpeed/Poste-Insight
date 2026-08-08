@@ -31,6 +31,42 @@
     "expand": "Développer le menu",
     "comingSoon": "Cette page arrive bientôt."
   },
+  "anomalies": {
+    "severity": {
+      "LOW": "Faible",
+      "MEDIUM": "Moyenne",
+      "HIGH": "Élevée"
+    },
+    "list": {
+      "title": "Anomalies",
+      "newAnomalies_one": "{{count}} nouvelle anomalie détectée",
+      "newAnomalies_other": "{{count}} nouvelles anomalies détectées",
+      "showNew": "Afficher",
+      "filters": {
+        "office": "Bureau",
+        "officeAll": "Tous les bureaux"
+      },
+      "columns": {
+        "occurredAt": "Survenue le",
+        "office": "Bureau",
+        "severity": "Sévérité",
+        "description": "Description",
+        "actions": "Actions"
+      },
+      "paginationTotal": "{{from}}-{{to}} sur {{total}}"
+    },
+    "actions": {
+      "view": "Voir les détails"
+    },
+    "detail": {
+      "title": "Détail de l'anomalie",
+      "description": "Description",
+      "anomalyScore": "Score d'anomalie",
+      "patternInsightTitle": "Schéma récurrent détecté",
+      "rawDetails": "Détails bruts",
+      "noDetails": "Aucun détail supplémentaire."
+    }
+  },
   "offices": {
     "uncategorized": "Non catégorisé"
   },
@@ -129,6 +165,7 @@
     "OFFICE_NOT_ALLOWED_FOR_ADMIN": "Un administrateur ne peut pas être rattaché à un bureau.",
     "OFFICE_REQUIRED": "Un bureau est requis pour ce rôle.",
     "OFFICE_NOT_FOUND": "Bureau introuvable.",
+    "ANOMALY_NOT_FOUND": "Anomalie introuvable.",
     "VALIDATION_ERROR": "Les données saisies ne sont pas valides.",
     "INTERNAL_ERROR": "Une erreur est survenue. Veuillez réessayer."
   }

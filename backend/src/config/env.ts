@@ -44,6 +44,13 @@ const envSchema = z.object({
   // Caps simultaneous LLM calls (p-queue) so a burst of anomalies in one
   // poll cycle can't overwhelm a self-hosted Ollama instance.
   LLM_ANALYSIS_CONCURRENCY: z.coerce.number().default(3),
+  // The actual rate cap (p-queue's interval/intervalCap, a token bucket —
+  // concurrency alone doesn't limit how fast a freed slot refills). Default
+  // errs conservative (1 request per 5s) — measured against a real hosted
+  // provider's free tier, which 429'd almost immediately under
+  // concurrency-only limiting against a real backlog.
+  LLM_ANALYSIS_INTERVAL_MS: z.coerce.number().default(5000),
+  LLM_ANALYSIS_INTERVAL_CAP: z.coerce.number().default(1),
   // Re-enqueues anomalies stuck at analysisStatus=PENDING longer than the
   // stale threshold below (a failed LLM call or a restart mid-analysis) —
   // see services/anomaly/anomalyAnalysis.service.ts.

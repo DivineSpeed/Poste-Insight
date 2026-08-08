@@ -1,0 +1,39 @@
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-lg);
+}
+
+.banner {
+  margin-bottom: var(--space-sm);
+}
+
+/* No separate page-title header — AppTopbar already shows the current
+   page's title (same rule as UsersListPage.module.css). */
+.toolbar {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.filters {
+  row-gap: var(--space-sm);
+}
+
+.filterSelect {
+  width: 240px;
+}
+
+/* Single-line truncation for the description column — a full-length
+   AI-generated description belongs in the detail Drawer, not the row. */
+.descriptionCell {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

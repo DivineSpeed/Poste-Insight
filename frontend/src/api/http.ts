@@ -4,6 +4,14 @@ import type { ApiErrorBody, ApiSuccessBody } from "./http.types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+// The one other thing besides fetch() that needs an absolute backend URL —
+// EventSource (hooks/useSse.ts) can't go through apiRequest itself (it's
+// not a fetch call), but still needs the same VITE_API_BASE_URL join this
+// file already owns, rather than a second hardcoded copy.
+export function getApiUrl(path: string): string {
+  return `${BASE_URL}${path}`;
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;

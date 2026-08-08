@@ -84,13 +84,26 @@ describe("listAnomalies", () => {
       { id: "anm-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
       { id: "anm-2", occurredAt: "2026-01-03", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
       { id: "anm-3", occurredAt: "2026-01-02", officeId: "bureau-002", anomalyScore: 0.7, details: {} },
+      { id: "anm-4-pending", occurredAt: "2026-01-04", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
     ]);
+    // upsertAnomalies never touches analysisStatus (see its own comment) —
+    // every row above starts PENDING. Mark everything but anm-4-pending
+    // COMPLETED, matching how the real analysis pipeline would fill them in.
+    await prisma.anomaly.updateMany({
+      where: { id: { in: ["anm-1", "anm-2", "anm-3"] } },
+      data: { analysisStatus: "COMPLETED" },
+    });
   });
 
-  it("returns every anomaly most-recent-first by default", async () => {
+  it("returns every COMPLETED anomaly most-recent-first by default", async () => {
     const result = await listAnomalies({});
     expect(result.anomalies.map((a) => a.id)).toEqual(["anm-2", "anm-3", "anm-1"]);
     expect(result.total).toBe(3);
+  });
+
+  it("never returns a still-PENDING anomaly — module I: invisible until analysis completes", async () => {
+    const result = await listAnomalies({});
+    expect(result.anomalies.map((a) => a.id)).not.toContain("anm-4-pending");
   });
 
   it("filters by officeId", async () => {
@@ -109,11 +122,19 @@ describe("listAnomalies", () => {
 });
 
 describe("getAnomalyById", () => {
-  it("returns the anomaly when it exists", async () => {
+  it("returns the anomaly once it's COMPLETED", async () => {
     await upsertAnomalies([{ id: "anm-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} }]);
+    await prisma.anomaly.update({ where: { id: "anm-1" }, data: { analysisStatus: "COMPLETED" } });
 
     const anomaly = await getAnomalyById("anm-1");
     expect(anomaly?.id).toBe("anm-1");
+  });
+
+  it("returns null for a still-PENDING anomaly, same as if it didn't exist", async () => {
+    await upsertAnomalies([{ id: "anm-1", occurredAt: "2026-01-01", officeId: "bureau-001", anomalyScore: 0.7, details: {} }]);
+
+    const anomaly = await getAnomalyById("anm-1");
+    expect(anomaly).toBeNull();
   });
 
   it("returns null when it doesn't exist", async () => {

@@ -8,7 +8,20 @@ import { analyzeAnomaly } from "./anomalyAnalysis.service";
 // Caps simultaneous LLM calls (modules.md module I: "a burst of anomalies
 // in one poll cycle can't overwhelm a self-hosted Ollama instance"). One
 // process-wide queue, not per-call — every enqueue below shares it.
-const queue = new PQueue({ concurrency: env.LLM_ANALYSIS_CONCURRENCY });
+//
+// concurrency alone isn't enough to actually satisfy that "can't overwhelm"
+// intent — it only caps how many requests run at once, not how fast a
+// finished slot gets refilled, so a large backlog (e.g. every anomaly
+// backfilled while no LLM was configured) still fires requests back-to-back
+// as fast as each one settles. interval/intervalCap adds a real rate cap
+// (a token bucket, not a concurrency ceiling) — found live against a real
+// hosted provider's free tier, which 429'd on effectively every request
+// under concurrency-only limiting.
+const queue = new PQueue({
+  concurrency: env.LLM_ANALYSIS_CONCURRENCY,
+  interval: env.LLM_ANALYSIS_INTERVAL_MS,
+  intervalCap: env.LLM_ANALYSIS_INTERVAL_CAP,
+});
 
 // Guards against re-enqueuing an anomaly that's still being processed —
 // jobs/anomaliesPoll.job.ts (after each poll tick) and

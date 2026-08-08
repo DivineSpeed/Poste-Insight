@@ -4,7 +4,7 @@ import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { PublicOnlyRoute } from "../auth/PublicOnlyRoute";
 import { RoleGate } from "../auth/RoleGate";
 import { AppShell } from "../layouts/AppShell";
-import AnomaliesPage from "../pages/AnomaliesPage";
+import AnomaliesListPage from "../pages/anomalies/AnomaliesListPage";
 import DashboardPage from "../pages/DashboardPage";
 import ForecastsPage from "../pages/ForecastsPage";
 import LoginPage from "../pages/LoginPage";
@@ -33,7 +33,7 @@ export function AppRoutes() {
       >
         <Route path={ROUTES.HOME} element={<DashboardPage />} />
         <Route path={ROUTES.FORECASTS} element={<ForecastsPage />} />
-        <Route path={ROUTES.ANOMALIES} element={<AnomaliesPage />} />
+        <Route path={ROUTES.ANOMALIES} element={<AnomaliesListPage />} />
         <Route
           path={ROUTES.USERS}
           element={

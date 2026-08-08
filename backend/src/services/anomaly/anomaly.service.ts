@@ -65,11 +65,20 @@ export interface ListAnomaliesParams {
 // Module E: "most-recent-first by default" — a fixed orderBy, no sortBy
 // param, matching refinement.md's documented scope (only an office filter
 // is called for, not a general-purpose sortable table like Users).
+//
+// Only analysisStatus=COMPLETED rows are ever returned — module I: "the
+// anomaly simply doesn't appear in the list or anywhere else until
+// analysis actually completes." A still-PENDING row exists in the DB
+// (ingested by the poll job) but stays invisible until analyzeAnomaly()
+// fills in its description/severity.
 export async function listAnomalies(
   params: ListAnomaliesParams,
 ): Promise<{ anomalies: Anomaly[]; total: number; page: number; pageSize: number }> {
   const { page, pageSize, skip, take } = resolvePagination(params);
-  const where: Prisma.AnomalyWhereInput = { ...(params.officeId ? { officeId: params.officeId } : {}) };
+  const where: Prisma.AnomalyWhereInput = {
+    analysisStatus: "COMPLETED",
+    ...(params.officeId ? { officeId: params.officeId } : {}),
+  };
 
   const [anomalies, total] = await Promise.all([
     prisma.anomaly.findMany({ where, orderBy: { occurredAt: "desc" }, skip, take }),
@@ -79,6 +88,9 @@ export async function listAnomalies(
   return { anomalies, total, page, pageSize };
 }
 
+// Same "invisible until analyzed" rule as listAnomalies — a still-PENDING
+// id returns null (the controller turns that into a 404), not a partial
+// row with null description/severity.
 export async function getAnomalyById(id: string): Promise<Anomaly | null> {
-  return prisma.anomaly.findUnique({ where: { id } });
+  return prisma.anomaly.findFirst({ where: { id, analysisStatus: "COMPLETED" } });
 }

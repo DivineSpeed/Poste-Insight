@@ -1,3 +1,4 @@
+import type { Anomaly } from "@prisma/client";
 import type { Request, Response } from "express";
 import { subscribe } from "../../lib/eventBus";
 import { ERROR_CODES } from "../../lib/errorCodes";
@@ -15,11 +16,19 @@ function resolveOfficeIdFilter(req: Request, requestedOfficeId?: string): string
   return user.role === "OFFICE_MANAGER" ? (user.officeId ?? undefined) : requestedOfficeId;
 }
 
+// Prisma's Decimal (anomalyScore) serializes to a string via decimal.js's
+// own toJSON(), not a number — every response leaving this controller
+// (list, detail, and the live stream) converts it explicitly rather than
+// leaking that wire-format surprise to the frontend.
+function toAnomalyResponse(anomaly: Anomaly) {
+  return { ...anomaly, anomalyScore: anomaly.anomalyScore.toNumber() };
+}
+
 export async function list(req: Request, res: Response): Promise<void> {
   const query = listAnomaliesQuerySchema.parse(req.query);
   const officeId = resolveOfficeIdFilter(req, query.officeId);
-  const result = await anomalyService.listAnomalies({ ...query, officeId });
-  res.json({ success: true, data: result });
+  const { anomalies, total, page, pageSize } = await anomalyService.listAnomalies({ ...query, officeId });
+  res.json({ success: true, data: { anomalies: anomalies.map(toAnomalyResponse), total, page, pageSize } });
 }
 
 export async function detail(req: Request, res: Response): Promise<void> {
@@ -31,7 +40,7 @@ export async function detail(req: Request, res: Response): Promise<void> {
   if (user.role === "OFFICE_MANAGER" && anomaly.officeId !== user.officeId) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, "You don't have permission to view this anomaly");
   }
-  res.json({ success: true, data: { anomaly } });
+  res.json({ success: true, data: { anomaly: toAnomalyResponse(anomaly) } });
 }
 
 // Module E: the live-updating anomaly list — subscribes this one
@@ -47,7 +56,7 @@ export function stream(req: Request, res: Response): void {
     if (officeId && anomaly.officeId !== officeId) {
       return;
     }
-    connection.send("anomaly.flagged", anomaly);
+    connection.send("anomaly.flagged", toAnomalyResponse(anomaly));
   });
 
   req.on("close", () => {

@@ -15,10 +15,11 @@ export interface NavItem {
 // Single source for both AppSidebar's menu items and AppTopbar's
 // page-title lookup (matched by path) — one {path, label, icon} triple per
 // page instead of two separately hand-synced structures. Dashboard/
-// Forecasts/Anomalies are placeholders until modules C/D/E ship (see
-// pages/DashboardPage.tsx, ForecastsPage.tsx, AnomaliesPage.tsx); the nav
-// entries themselves aren't speculative — modules.md already locks this
-// exact page list and the Admin-only Users visibility.
+// Forecasts are still placeholders until modules C/D ship (see
+// pages/DashboardPage.tsx, ForecastsPage.tsx); Anomalies (module E) now
+// ships real content (pages/anomalies/AnomaliesListPage.tsx). The nav
+// entries themselves were never speculative — modules.md already locks
+// this exact page list and the Admin-only Users visibility.
 const BOTH_ROLES: UserRole[] = [USER_ROLE.ADMIN, USER_ROLE.OFFICE_MANAGER];
 
 export const NAV_ITEMS: NavItem[] = [
