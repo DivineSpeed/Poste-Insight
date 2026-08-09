@@ -41,11 +41,16 @@ const SAMPLE_ANOMALY = {
   officeId: "office-1",
   occurredAt: "2026-01-05T10:00:00.000Z",
   anomalyScore: 0.87,
-  details: { amount: 500 },
+  details: { operation_type: "withdrawal", amount: 500, channel: "counter" },
   description: "Retrait inhabituel détecté",
   severity: "HIGH",
   patternInsight: null,
 };
+
+// The list's details-excerpt column renders "operation_type · amount ·
+// channel" from SAMPLE_ANOMALY.details above — the actual AI description
+// only appears in the detail Drawer now, not the list row.
+const DETAILS_EXCERPT = "withdrawal · 500 · counter";
 
 const SAMPLE_RESULT = { anomalies: [SAMPLE_ANOMALY], total: 1, page: 1, pageSize: 20 };
 
@@ -78,7 +83,7 @@ describe("AnomaliesListPage", () => {
   it("renders anomalies returned by listAnomalies, with the office column for an Admin", async () => {
     renderAnomaliesListPage();
 
-    expect(await screen.findByText("Retrait inhabituel détecté")).toBeInTheDocument();
+    expect(await screen.findByText(DETAILS_EXCERPT)).toBeInTheDocument();
     expect(screen.getByText("Bureau de Poste Tunis 1")).toBeInTheDocument();
     expect(screen.getByText("Élevée")).toBeInTheDocument();
   });
@@ -87,7 +92,7 @@ describe("AnomaliesListPage", () => {
     getCurrentUser.mockResolvedValue(CURRENT_MANAGER);
     renderAnomaliesListPage();
 
-    await screen.findByText("Retrait inhabituel détecté");
+    await screen.findByText(DETAILS_EXCERPT);
 
     expect(screen.queryByText("Bureau de Poste Tunis 1")).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Tous les bureaux")).not.toBeInTheDocument();
@@ -95,7 +100,7 @@ describe("AnomaliesListPage", () => {
 
   it("filters by office when an Admin picks one, resetting to page 1", async () => {
     renderAnomaliesListPage();
-    await screen.findByText("Retrait inhabituel détecté");
+    await screen.findByText(DETAILS_EXCERPT);
 
     // rc-select's option selection is driven by its own onMouseDown
     // handling (to suppress input blur) rather than a plain click, which
@@ -114,7 +119,7 @@ describe("AnomaliesListPage", () => {
 
   it("opens the detail drawer when the view action is clicked", async () => {
     renderAnomaliesListPage();
-    await screen.findByText("Retrait inhabituel détecté");
+    await screen.findByText(DETAILS_EXCERPT);
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Voir les détails" }));
@@ -125,7 +130,7 @@ describe("AnomaliesListPage", () => {
 
   it("shows a live-update banner when an anomaly.flagged event arrives, and refetches when clicked", async () => {
     renderAnomaliesListPage();
-    await screen.findByText("Retrait inhabituel détecté");
+    await screen.findByText(DETAILS_EXCERPT);
     listAnomalies.mockClear();
 
     MockEventSource.instances[0].emit("anomaly.flagged", { ...SAMPLE_ANOMALY, id: "anm-2" });

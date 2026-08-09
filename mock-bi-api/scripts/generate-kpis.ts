@@ -1,6 +1,4 @@
-// Generates mock-bi-api/src/data/kpis.json — run once, output checked into
-// git (module J: "static, pre-generated JSON... never computed live per
-// request"). Re-run manually (`npm run generate:kpis`) if the underlying
+// Generates mock-bi-api/src/data/kpis.json — run once. Re-run manually (`npm run generate:kpis`) if the underlying
 // story/data needs to change; the server never regenerates this on its own.
 //
 // 100 offices (matching generate-bureaus.ts's bureau-001..bureau-100) × 730

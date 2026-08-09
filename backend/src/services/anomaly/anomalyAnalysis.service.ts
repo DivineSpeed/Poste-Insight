@@ -28,12 +28,30 @@ const analysisResultSchema = z.object({
 // written by the poll job. anomalyAnalysisSweep.job.ts retries it later.
 export async function analyzeAnomaly(anomaly: Anomaly): Promise<void> {
   try {
+    // Not scoped to analysisStatus: "COMPLETED" — enqueuePendingAnalysis/
+    // enqueueStalePendingAnalysis have no orderBy, so most same-office
+    // siblings in the window are still PENDING when any given anomaly gets
+    // processed; scoping to COMPLETED-only left pattern history empty
+    // almost always. The prompt only needs occurredAt/details from these
+    // rows (anomalyAnalysis.prompts.ts), not their own analysis output.
+    //
+    // lt: anomaly.occurredAt is required, not optional — a row's presence in
+    // the table is driven by ingestion (module F, decoupled from analysis
+    // timing per modules.md module I) and by BI/ML-side reconciliation lag
+    // (conventions.md: ANOMALY_ROLLING_WINDOW_DAYS is "idempotent slack for
+    // late corrections... on the BI/ML side"), neither of which guarantees
+    // rows exist in occurredAt order. Without this bound, a same-office row
+    // that occurred AFTER this one (but is already ingested) would leak into
+    // "history," regardless of analysis processing order — the queue's own
+    // dispatch order can't fix this, only a real bound on the query can.
     const recentHistory = await prisma.anomaly.findMany({
       where: {
         officeId: anomaly.officeId,
         id: { not: anomaly.id },
-        analysisStatus: "COMPLETED",
-        occurredAt: { gte: subtractDays(anomaly.occurredAt, PATTERN_HISTORY_WINDOW_DAYS) },
+        occurredAt: {
+          gte: subtractDays(anomaly.occurredAt, PATTERN_HISTORY_WINDOW_DAYS),
+          lt: anomaly.occurredAt,
+        },
       },
       orderBy: { occurredAt: "desc" },
     });

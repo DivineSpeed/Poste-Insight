@@ -17,19 +17,50 @@ export function officeIdForIndex(officeIndex: number): string {
   return `bureau-${String(officeIndex).padStart(3, "0")}`;
 }
 
+// Tunisia's 24 governorates — shared by generate-bureaus.ts (office region)
+// and generate-anomalies.ts (a parcel_pickup anomaly's destination_region),
+// so both reference the same real-world list instead of two independently
+// typed copies.
+export const REGIONS = [
+  "Tunis",
+  "Ariana",
+  "Ben Arous",
+  "Manouba",
+  "Nabeul",
+  "Zaghouan",
+  "Bizerte",
+  "Béja",
+  "Jendouba",
+  "Le Kef",
+  "Siliana",
+  "Kairouan",
+  "Kasserine",
+  "Sidi Bouzid",
+  "Sousse",
+  "Monastir",
+  "Mahdia",
+  "Sfax",
+  "Gafsa",
+  "Tozeur",
+  "Kébili",
+  "Gabès",
+  "Médenine",
+  "Tataouine",
+] as const;
+
+// RECURRING_ANOMALY is a generalized rule (~9 of 100 offices), not one
+// hardcoded example — each recurring office still gets its own distinct
+// details signature (generate-anomalies.ts's buildDetails), so the pattern
+// reads as several independent real stories, not one office copy-pasted.
+// ISOLATED_ANOMALY stays a fixed, explicit small handful (its point is
+// contrast with the recurring pattern, not volume, so it doesn't scale the
+// same way).
 export function archetypeForOffice(officeIndex: number): OfficeArchetype {
-  switch (officeIndex) {
-    case 1:
-      return "TOP_PERFORMER";
-    case 2:
-      return "DECLINING";
-    case 3:
-      return "RECURRING_ANOMALY";
-    case 4:
-      return "ISOLATED_ANOMALY";
-    default:
-      return "BASELINE";
-  }
+  if (officeIndex === 1) return "TOP_PERFORMER";
+  if (officeIndex === 2) return "DECLINING";
+  if (officeIndex === 4 || officeIndex === 54) return "ISOLATED_ANOMALY";
+  if (officeIndex % 12 === 3) return "RECURRING_ANOMALY";
+  return "BASELINE";
 }
 
 export interface DailyKpiBaseline {
@@ -45,9 +76,12 @@ export interface DailyKpiBaseline {
   complaintsCount: number;
 }
 
-// Total generated historical span — 2 years, per module J. Exported so both
-// generate-kpis.ts and generate-anomalies.ts anchor to the exact same
-// window without redeclaring the literal.
+// Total generated historical span — 2 years, per module J. Exported so
+// generate-kpis.ts anchors its own window to this without redeclaring the
+// literal. generate-anomalies.ts deliberately does NOT use this anymore —
+// see its own ANOMALY_HISTORICAL_DAYS: anomalies older than module I's
+// 30-day pattern-lookback window contribute nothing but UI volume, so they
+// use a shorter, independent window instead of riding KPI's 2-year one.
 export const HISTORICAL_DAYS = 730;
 
 // One pure function producing a full day's raw KPI facts for one office.

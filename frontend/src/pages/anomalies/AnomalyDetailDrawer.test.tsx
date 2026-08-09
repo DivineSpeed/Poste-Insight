@@ -68,11 +68,12 @@ describe("AnomalyDetailDrawer", () => {
     expect(await screen.findByText("Aucun détail supplémentaire.")).toBeInTheDocument();
   });
 
-  it("omits the pattern-insight section entirely when null", async () => {
+  it("shows an explicit no-pattern-insight placeholder when null", async () => {
     renderDrawer("anm-1");
 
     await screen.findByText("Retrait inhabituel détecté");
     expect(screen.queryByText("Schéma récurrent détecté")).not.toBeInTheDocument();
+    expect(screen.getByText("Aucun schéma récurrent identifié pour cette anomalie.")).toBeInTheDocument();
   });
 
   it("shows the pattern-insight callout when present", async () => {

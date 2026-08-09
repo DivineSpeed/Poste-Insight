@@ -50,7 +50,7 @@
         "occurredAt": "Survenue le",
         "office": "Bureau",
         "severity": "Sévérité",
-        "description": "Description",
+        "detailsExcerpt": "Détails",
         "actions": "Actions"
       },
       "paginationTotal": "{{from}}-{{to}} sur {{total}}"
@@ -63,6 +63,7 @@
       "description": "Description",
       "anomalyScore": "Score d'anomalie",
       "patternInsightTitle": "Schéma récurrent détecté",
+      "noPatternInsight": "Aucun schéma récurrent identifié pour cette anomalie.",
       "rawDetails": "Détails bruts",
       "noDetails": "Aucun détail supplémentaire."
     }

@@ -11,7 +11,14 @@
   gap: var(--space-sm);
 }
 
-.description {
+/* Prominent bordered block instead of plain text — the AI description is
+   the single most important piece of content in this Drawer, so it gets
+   visual weight to match. A dashed stroke reads as "AI-generated content,"
+   distinct from .infoCard's solid-bordered container below. */
+.descriptionBlock {
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius);
+  padding: var(--space-sm) var(--space-md);
   margin-bottom: var(--space-md);
 }
 
@@ -55,7 +62,11 @@
   font-weight: 500;
 }
 
+/* display: block so the margin below applies the same way whether this
+   renders as the found-a-pattern Alert (already block) or the no-insight
+   placeholder (a Typography.Text, inline by default). */
 .patternInsight {
+  display: block;
   margin-bottom: var(--space-md);
 }
 

@@ -17,6 +17,28 @@ import styles from "./AnomaliesListPage.module.css";
 
 const DEFAULT_PAGE_SIZE = 10;
 
+// A compact, scannable stand-in for the full AI description in the list —
+// the description itself (often a full sentence) lives in the detail
+// Drawer's accented block instead. Falls back gracefully: parcel_pickup has
+// no `amount` (it has declared_value instead, see generate-anomalies.ts),
+// and details can still legitimately be {} (API-CONTRACT.md's rare
+// empty-details edge case).
+function buildDetailsExcerpt(details: Record<string, unknown>): string | null {
+  const operationType = details.operation_type;
+  if (typeof operationType !== "string") {
+    return null;
+  }
+  const amount = details.amount ?? details.declared_value;
+  const channel = details.channel;
+  const parts = [
+    operationType,
+    typeof amount === "number" ? amount.toLocaleString("fr-FR", { maximumFractionDigits: 0 }) : null,
+    typeof channel === "string" ? channel : null,
+  ];
+  const excerpt = parts.filter((part): part is string => Boolean(part)).join(" · ");
+  return excerpt.length > 0 ? excerpt : null;
+}
+
 // Module E's <<Consult anomaly alerts>> use case (refinement.md) — one
 // reusable list, not a C/D-style Office/Network split (anomalies are
 // discrete events, no network aggregate to build). Office Manager sees it
@@ -82,10 +104,10 @@ export default function AnomaliesListPage() {
       render: (severity: AnomalySummary["severity"]) => severity && <SeverityTag severity={severity} />,
     },
     {
-      title: t("anomalies.list.columns.description"),
-      dataIndex: "description",
-      key: "description",
-      render: (description: string | null) => <span className={styles.descriptionCell}>{description}</span>,
+      title: t("anomalies.list.columns.detailsExcerpt"),
+      dataIndex: "details",
+      key: "detailsExcerpt",
+      render: (details: AnomalySummary["details"]) => <span className={styles.detailsExcerptCell}>{buildDetailsExcerpt(details)}</span>,
     },
     {
       title: t("anomalies.list.columns.actions"),

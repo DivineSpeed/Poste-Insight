@@ -55,7 +55,9 @@ function DrawerBody({ anomalyId }: { anomalyId: string }) {
       </div>
 
       <Title level={5}>{t("anomalies.detail.description")}</Title>
-      <Text className={styles.description}>{anomaly.description}</Text>
+      <div className={styles.descriptionBlock}>
+        <Text>{anomaly.description}</Text>
+      </div>
 
       <div className={styles.infoCard}>
         <div className={styles.infoRow}>
@@ -74,9 +76,14 @@ function DrawerBody({ anomalyId }: { anomalyId: string }) {
         </div>
       </div>
 
-      {/* Omitted entirely when null, never shown empty — refinement.md's
-      documented exception for an isolated (non-recurring) occurrence. */}
-      {anomaly.patternInsight && (
+      {/* Explicit "no insight" placeholder when null, not an omitted
+      section — refinement.md's documented behavior (revised from an earlier
+      omit-entirely version once real generated output showed a bare gap
+      read as broken/missing rather than "nothing found here"). Muted Text
+      for the empty case, same established pattern as noDetails below —
+      keeps it visually distinct from the found-a-pattern Alert instead of
+      both states looking like the same blue info banner. */}
+      {anomaly.patternInsight ? (
         <Alert
           className={styles.patternInsight}
           type="info"
@@ -84,6 +91,10 @@ function DrawerBody({ anomalyId }: { anomalyId: string }) {
           message={t("anomalies.detail.patternInsightTitle")}
           description={anomaly.patternInsight}
         />
+      ) : (
+        <Text type="secondary" className={styles.patternInsight}>
+          {t("anomalies.detail.noPatternInsight")}
+        </Text>
       )}
 
       <Title level={5} className={styles.detailsTitle}>

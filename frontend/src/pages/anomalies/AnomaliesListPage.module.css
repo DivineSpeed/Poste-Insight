@@ -28,9 +28,9 @@
   width: 240px;
 }
 
-/* Single-line truncation for the description column — a full-length
+/* Single-line truncation for the details-excerpt column — the full-length
    AI-generated description belongs in the detail Drawer, not the row. */
-.descriptionCell {
+.detailsExcerptCell {
   display: block;
   max-width: 360px;
   overflow: hidden;

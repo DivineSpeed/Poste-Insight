@@ -91,18 +91,22 @@ describe("analyzeAnomaly", () => {
     expect(promptText).not.toContain("anomalyScore");
   });
 
-  it("includes only completed anomalies from the same office within the last 30 days as pattern history", async () => {
+  it("includes same-office anomalies from the last 30 days before this one, regardless of analysis status", async () => {
     await upsertAnomalies([
       { id: "anm-target", occurredAt: "2026-01-31", officeId: "bureau-001", anomalyScore: 0.7, details: {} },
       { id: "anm-in-window", occurredAt: "2026-01-10", officeId: "bureau-001", anomalyScore: 0.7, details: { note: "in-window" } },
-      { id: "anm-too-old", occurredAt: "2025-11-01", officeId: "bureau-001", anomalyScore: 0.7, details: { note: "too-old" } },
-      { id: "anm-other-office", occurredAt: "2026-01-15", officeId: "bureau-002", anomalyScore: 0.7, details: { note: "other-office" } },
+      // Still PENDING on purpose — regression check for the bug where
+      // scoping this query to analysisStatus: "COMPLETED" left history
+      // empty almost always, since most same-office siblings aren't
+      // analyzed yet by the time any given anomaly gets processed.
       { id: "anm-still-pending", occurredAt: "2026-01-20", officeId: "bureau-001", anomalyScore: 0.7, details: { note: "still-pending" } },
+      { id: "anm-too-old", occurredAt: "2025-11-01", officeId: "bureau-001", anomalyScore: 0.7, details: { note: "too-old" } },
+      // Occurs AFTER the target — regression check for the missing lt:
+      // anomaly.occurredAt bound, which let same-office rows that happened
+      // later leak into "history" simply because they were already ingested.
+      { id: "anm-future", occurredAt: "2026-02-05", officeId: "bureau-001", anomalyScore: 0.7, details: { note: "future-event" } },
+      { id: "anm-other-office", occurredAt: "2026-01-15", officeId: "bureau-002", anomalyScore: 0.7, details: { note: "other-office" } },
     ]);
-    await prisma.anomaly.updateMany({
-      where: { id: { in: ["anm-in-window", "anm-too-old", "anm-other-office"] } },
-      data: { analysisStatus: "COMPLETED" },
-    });
     vi.mocked(llmClient.generateChatCompletion).mockResolvedValue(
       JSON.stringify({ description: "x", severity: "LOW", patternInsight: null }),
     );
@@ -112,8 +116,9 @@ describe("analyzeAnomaly", () => {
     const [{ messages }] = vi.mocked(llmClient.generateChatCompletion).mock.calls[0];
     const promptText = messages.map((message) => message.content).join("\n");
     expect(promptText).toContain("in-window");
+    expect(promptText).toContain("still-pending");
     expect(promptText).not.toContain("too-old");
+    expect(promptText).not.toContain("future-event");
     expect(promptText).not.toContain("other-office");
-    expect(promptText).not.toContain("still-pending");
   });
 });
