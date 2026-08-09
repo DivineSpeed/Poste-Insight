@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--Created with Inkscape (http://www.inkscape.org/)-->
+<svg xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:svg="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="106.44926" height="84" id="svg3111" version="1.1" inkscape:version="0.47 r22583" sodipodi:docname="Nouveau document 7">
+  <defs id="defs3113">
+    <inkscape:perspective sodipodi:type="inkscape:persp3d" inkscape:vp_x="0 : 526.18109 : 1" inkscape:vp_y="0 : 1000 : 0" inkscape:vp_z="744.09448 : 526.18109 : 1" inkscape:persp3d-origin="372.04724 : 350.78739 : 1" id="perspective3119"/>
+    <inkscape:perspective id="perspective3067" inkscape:persp3d-origin="0.5 : 0.33333333 : 1" inkscape:vp_z="1 : 0.5 : 1" inkscape:vp_y="0 : 1000 : 0" inkscape:vp_x="0 : 0.5 : 1" sodipodi:type="inkscape:persp3d"/>
+  </defs>
+  <sodipodi:namedview id="base" pagecolor="#ffffff" bordercolor="#666666" borderopacity="1.0" inkscape:pageopacity="0.0" inkscape:pageshadow="2" inkscape:zoom="1.4" inkscape:cx="-9.0758708" inkscape:cy="41.348467" inkscape:document-units="px" inkscape:current-layer="layer1" showgrid="false" inkscape:window-width="573" inkscape:window-height="499" inkscape:window-x="1" inkscape:window-y="51" inkscape:window-maximized="0"/>
+  <metadata id="metadata3116">
+    <rdf:RDF>
+      <cc:Work rdf:about="">
+        <dc:format>
+          image/svg+xml
+        </dc:format>
+        <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+        <dc:title/>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g inkscape:label="Calque 1" inkscape:groupmode="layer" id="layer1" transform="translate(-289.63252,-563.68086)">
+    <path style="fill:#081d5c;fill-opacity:1;stroke:none;display:inline" d="m 396.08177,563.68086 c -15.25994,10.81003 -53.32805,39.13699 -100.75,34.09375 l -2.53125,-0.0312 0,20.8125 c 6.04957,0.80427 13.07816,0.83163 21.21875,-0.34375 47.22463,-6.81854 82.0625,-54.53125 82.0625,-54.53125 z" id="path2833"/>
+    <path style="fill:#081d5c;fill-opacity:1;stroke:none;display:inline" d="m 384.61302,607.18086 c -55.67305,0.96576 -89.8125,39.78125 -89.8125,39.78125 10.48798,-6.74866 46.58365,-29.44149 98,-15.125 l 0,-24.5 c -2.7762,-0.13723 -5.50954,-0.2027 -8.1875,-0.15625 z" id="path2835"/>
+    <rect transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)" y="648.64642" x="-226.63196" height="11.139657" width="11.069153" id="rect2841" style="color:#000000;fill:#081d5c;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+    <rect style="color:#000000;fill:#fdc613;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" id="rect2837" width="11.069153" height="11.139657" x="-227.55411" y="646.56201" transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)"/>
+    <rect transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)" y="686.10468" x="-174.73831" height="11.139657" width="11.069153" id="rect2841-8" style="color:#000000;fill:#081d5c;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+    <rect style="color:#000000;fill:#fdc613;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" id="rect2837-1" width="11.069153" height="11.139657" x="-177.07538" y="685.43378" transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)"/>
+    <rect transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)" y="695.30585" x="-165.18936" height="11.139657" width="11.069153" id="rect2841-8-9" style="color:#000000;fill:#081d5c;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+    <rect style="color:#000000;fill:#fdc613;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" id="rect2837-1-1" width="11.069153" height="11.139657" x="-167.52643" y="694.63495" transform="matrix(0.70675181,-0.70746158,0.70746158,0.70675181,0,0)"/>
+</g>
+</svg>

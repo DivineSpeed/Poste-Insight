@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { anomaliesRouter } from "./anomalies.route";
 import { authRouter } from "./auth.route";
+import { dashboardRouter } from "./dashboard.route";
 import { healthRouter } from "./health.route";
 import { officesRouter } from "./offices.route";
 import { usersRouter } from "./users.route";
@@ -12,3 +13,4 @@ router.use("/auth", authRouter);
 router.use("/users", usersRouter);
 router.use("/offices", officesRouter);
 router.use("/anomalies", anomaliesRouter);
+router.use("/dashboard", dashboardRouter);

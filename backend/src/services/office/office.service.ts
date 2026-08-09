@@ -14,6 +14,13 @@ export async function listOffices(): Promise<Office[]> {
   return prisma.office.findMany({ orderBy: { name: "asc" } });
 }
 
+// dashboard.controller.ts's office-view existence check — a plain lookup,
+// null when the id doesn't exist rather than throwing, so the caller
+// decides the response (404 vs. something else).
+export async function getOfficeById(id: string): Promise<Office | null> {
+  return prisma.office.findUnique({ where: { id } });
+}
+
 export async function syncOfficesFromBiApi(): Promise<void> {
   const offices = await getOffices();
 

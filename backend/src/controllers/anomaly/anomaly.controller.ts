@@ -3,18 +3,11 @@ import type { Request, Response } from "express";
 import { subscribe } from "../../lib/eventBus";
 import { ERROR_CODES } from "../../lib/errorCodes";
 import { AppError } from "../../lib/errors";
+import { resolveOfficeIdFilter } from "../../lib/officeScope";
 import { requireUser } from "../../lib/requireUser";
 import { openSseConnection } from "../../lib/sse";
 import * as anomalyService from "../../services/anomaly/anomaly.service";
 import { listAnomaliesQuerySchema } from "./anomaly.controller.schemas";
-
-// An Office Manager's own officeId always wins over any officeId query
-// param they might pass — never trust client-supplied scoping for a role
-// that's meant to be locked to one office.
-function resolveOfficeIdFilter(req: Request, requestedOfficeId?: string): string | undefined {
-  const user = requireUser(req);
-  return user.role === "OFFICE_MANAGER" ? (user.officeId ?? undefined) : requestedOfficeId;
-}
 
 // Prisma's Decimal (anomalyScore) serializes to a string via decimal.js's
 // own toJSON(), not a number — every response leaving this controller

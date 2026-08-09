@@ -1,0 +1,409 @@
+// Module H's live-SQL query layer (modules.md) — every metric here is
+// computed on read, directly against KpiSnapshot, never stored. Ratio
+// metrics (complaint/delay rate, revenue per client) and the two averaged
+// time fields are SUM-then-divide across raw rows, never an average of
+// pre-computed daily ratios/averages — averaging averages across days with
+// different client/parcel volumes is the exact correctness trap H's docs
+// warn about (a slow day's 100% rate on 5 parcels would wrongly weigh the
+// same as a busy day's 2% rate on 500). Every aggregate is cast to
+// `double precision` in the SQL itself so $queryRaw returns real JS
+// numbers, not the numeric-as-string surprise decimal.js's toJSON()
+// already burned this codebase on once (see anomaly.controller.ts).
+import { Prisma } from "@prisma/client";
+import { prisma } from "../../lib/prisma";
+import { formatDateOnly, subtractDays } from "../../lib/date";
+
+export type Granularity = "daily" | "monthly" | "yearly";
+
+const GRANULARITY_TRUNC: Record<Granularity, string> = {
+  daily: "day",
+  monthly: "month",
+  yearly: "year",
+};
+
+export interface PerformanceSeriesPoint {
+  periodStart: Date;
+  clientsCount: number;
+  opsCount: number;
+  revenue: number;
+}
+
+export interface QosSeriesPoint {
+  periodStart: Date;
+  avgWaitTimeMin: number | null;
+  avgProcessingTimeMin: number | null;
+  complaintRatePercent: number | null;
+  delayRatePercent: number | null;
+  revenuePerClient: number | null;
+}
+
+function officeFilter(officeId: string | null): Prisma.Sql {
+  return officeId === null ? Prisma.empty : Prisma.sql`AND "officeId" = ${officeId}`;
+}
+
+// H's "Performance/volume core set" (clientsCount, opsCount, revenue) —
+// shared by the office view's Performance trend chart, the network view's
+// aggregate trend, and the ranking table. officeId: null aggregates across
+// every office (network-wide), matching computeQosSeries's same convention.
+export async function computePerformanceSeries(
+  officeId: string | null,
+  from: string,
+  to: string,
+  granularity: Granularity,
+): Promise<PerformanceSeriesPoint[]> {
+  return prisma.$queryRaw<PerformanceSeriesPoint[]>`
+    SELECT
+      date_trunc(${GRANULARITY_TRUNC[granularity]}, "periodStart") AS "periodStart",
+      SUM("clientsCount")::double precision AS "clientsCount",
+      SUM("opsCount")::double precision AS "opsCount",
+      SUM("revenue")::double precision AS "revenue"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    ${officeFilter(officeId)}
+    GROUP BY 1
+    ORDER BY 1
+  `;
+}
+
+// H's "Quality-of-Service core set" (avg wait/processing time, complaint
+// rate, delay rate, revenue per client) — shared by the office view's QoS
+// trend chart and the network-average overlay (same query, one call scoped
+// to an office, one call with officeId: null). avgWaitTimeMin/
+// avgProcessingTimeMin are volume-weighted by clientsCount rather than
+// averaged flat across buckets — the source is already a per-day average,
+// so a flat average-of-averages would under/overweight low-traffic days.
+// A row's avgWaitTimeMin is null exactly when that row's clientsCount is 0
+// (API-CONTRACT.md), so the weighted numerator and denominator drop those
+// rows together automatically, no separate guard needed. NULLIF guards
+// every division's denominator (0 clients/parcels, or a bucket where the
+// source never tracked complaints — SUM of an all-NULL column is itself
+// NULL, so complaintRatePercent correctly comes back null rather than 0
+// for an office that doesn't track complaints, matching H's "never treat
+// missing data as 0" rule).
+export async function computeQosSeries(
+  officeId: string | null,
+  from: string,
+  to: string,
+  granularity: Granularity,
+): Promise<QosSeriesPoint[]> {
+  return prisma.$queryRaw<QosSeriesPoint[]>`
+    SELECT
+      date_trunc(${GRANULARITY_TRUNC[granularity]}, "periodStart") AS "periodStart",
+      (SUM("avgWaitTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgWaitTimeMin",
+      (SUM("avgProcessingTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgProcessingTimeMin",
+      (100.0 * SUM("complaintsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "complaintRatePercent",
+      (100.0 * SUM("delayedParcelCount") / NULLIF(SUM("parcelVolume"), 0))::double precision AS "delayRatePercent",
+      (SUM("revenue") / NULLIF(SUM("clientsCount"), 0))::double precision AS "revenuePerClient"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    ${officeFilter(officeId)}
+    GROUP BY 1
+    ORDER BY 1
+  `;
+}
+
+// H's generic period-over-period delta (class.md: MetricsService.computeDelta).
+// null whenever a meaningful percent change can't be computed — no prior
+// period's data, or a previous value of exactly 0 (division by zero, and
+// "infinite % increase" isn't a useful number to show on a stat card).
+export function computeDelta(current: number | null, previous: number | null): number | null {
+  if (current === null || previous === null || previous === 0) {
+    return null;
+  }
+  return ((current - previous) / previous) * 100;
+}
+
+// --- Stat cards (single current-vs-previous value, not a bucketed series) ---
+
+interface PerformanceAggregate {
+  clientsCount: number;
+  opsCount: number;
+  revenue: number;
+}
+
+// Same fields as computePerformanceSeries, no date_trunc bucketing — one row
+// for the whole range. COALESCE guards SUM's own NULL-on-zero-rows behavior
+// (unlike the bucketed series, a GROUP BY-less query always returns exactly
+// one row even when nothing matched) — these are "can be 0" fields per
+// API-CONTRACT.md, never a real "no data" null.
+async function aggregatePerformance(officeId: string | null, from: string, to: string): Promise<PerformanceAggregate> {
+  const [row] = await prisma.$queryRaw<PerformanceAggregate[]>`
+    SELECT
+      COALESCE(SUM("clientsCount"), 0)::double precision AS "clientsCount",
+      COALESCE(SUM("opsCount"), 0)::double precision AS "opsCount",
+      COALESCE(SUM("revenue"), 0)::double precision AS "revenue"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    ${officeFilter(officeId)}
+  `;
+  return row;
+}
+
+interface QosAggregate {
+  avgWaitTimeMin: number | null;
+  avgProcessingTimeMin: number | null;
+  complaintRatePercent: number | null;
+  delayRatePercent: number | null;
+}
+
+// Same shape as computeQosSeries's ratio fields, no bucketing — these stay
+// null on no-data (a real "unknown", not COALESCE'd to 0, same reasoning as
+// the bucketed series).
+async function aggregateQos(officeId: string | null, from: string, to: string): Promise<QosAggregate> {
+  const [row] = await prisma.$queryRaw<QosAggregate[]>`
+    SELECT
+      (SUM("avgWaitTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgWaitTimeMin",
+      (SUM("avgProcessingTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgProcessingTimeMin",
+      (100.0 * SUM("complaintsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "complaintRatePercent",
+      (100.0 * SUM("delayedParcelCount") / NULLIF(SUM("parcelVolume"), 0))::double precision AS "delayRatePercent"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    ${officeFilter(officeId)}
+  `;
+  return row;
+}
+
+// The equal-length period immediately preceding [from, to] — e.g. a 31-day
+// current range gets a 31-day previous range ending the day before `from`,
+// not a calendar-mismatched "previous month."
+function previousPeriod(from: string, to: string): { from: string; to: string } {
+  const fromDate = new Date(`${from}T00:00:00Z`);
+  const toDate = new Date(`${to}T00:00:00Z`);
+  const rangeDays = Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000) + 1;
+  const previousTo = subtractDays(fromDate, 1);
+  const previousFrom = subtractDays(previousTo, rangeDays - 1);
+  return { from: formatDateOnly(previousFrom), to: formatDateOnly(previousTo) };
+}
+
+// --- CSI (Client Satisfaction Index) ----------------------------------------
+
+// Weights per modules.md's CSI formula — sum to 1.0. Complaints weighted
+// highest as the only direct feedback signal; delay weighted lowest as the
+// most indirect proxy.
+const CSI_WEIGHTS = { complaint: 0.4, wait: 0.27, processing: 0.2, delay: 0.13 } as const;
+
+interface OfficeQosForCsi {
+  officeId: string;
+  avgWait: number | null;
+  avgProcessing: number | null;
+  complaintRate: number | null;
+  delayRate: number | null;
+}
+
+// One row per office for the period — CSI needs every office's own
+// wait/processing average to compute the cross-office min/max normalization
+// terms (modules.md: "the normalization exists to penalize an office that's
+// worse than its peers"), even though the result is shown on a single
+// office's stat card. Raw fractions here (not the *100 percent form
+// aggregateQos/computeQosSeries return), since the CSI formula operates on
+// 0-1 scores directly.
+async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<OfficeQosForCsi[]> {
+  return prisma.$queryRaw<OfficeQosForCsi[]>`
+    SELECT
+      "officeId",
+      (SUM("avgWaitTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgWait",
+      (SUM("avgProcessingTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgProcessing",
+      (SUM("complaintsCount")::double precision / NULLIF(SUM("clientsCount"), 0)) AS "complaintRate",
+      (SUM("delayedParcelCount")::double precision / NULLIF(SUM("parcelVolume"), 0)) AS "delayRate"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    GROUP BY "officeId"
+  `;
+}
+
+// modules.md's CSI formula, including its two documented edge cases:
+// max==min across offices (a term's normalization would divide by zero) —
+// that term is 1.0 for every office, since nobody's worse than anyone else.
+// Missing underlying data (no complaint tracking, zero clientsCount/
+// parcelVolume for the whole period) — that term is dropped and the
+// remaining weights renormalized proportionally, never treated as 0.
+// Returns null only when the office has no KpiSnapshot rows at all for the
+// period (every term missing, nothing to renormalize against).
+export async function computeCsi(officeId: string, from: string, to: string): Promise<number | null> {
+  const offices = await aggregateQosByOfficeForCsi(from, to);
+  const target = offices.find((office) => office.officeId === officeId);
+  if (!target) {
+    return null;
+  }
+
+  const terms: { weight: number; score: number }[] = [];
+
+  const waits = offices.map((office) => office.avgWait).filter((value): value is number => value !== null);
+  if (target.avgWait !== null && waits.length > 0) {
+    const min = Math.min(...waits);
+    const max = Math.max(...waits);
+    const score = max === min ? 1 : 1 - (target.avgWait - min) / (max - min);
+    terms.push({ weight: CSI_WEIGHTS.wait, score });
+  }
+
+  const processings = offices.map((office) => office.avgProcessing).filter((value): value is number => value !== null);
+  if (target.avgProcessing !== null && processings.length > 0) {
+    const min = Math.min(...processings);
+    const max = Math.max(...processings);
+    const score = max === min ? 1 : 1 - (target.avgProcessing - min) / (max - min);
+    terms.push({ weight: CSI_WEIGHTS.processing, score });
+  }
+
+  // Clamped per modules.md — unlike delay rate, a complaint rate can exceed
+  // 100% (more than one complaint per client), which would otherwise push
+  // the score negative.
+  if (target.complaintRate !== null) {
+    const score = Math.min(1, Math.max(0, 1 - target.complaintRate));
+    terms.push({ weight: CSI_WEIGHTS.complaint, score });
+  }
+
+  if (target.delayRate !== null) {
+    terms.push({ weight: CSI_WEIGHTS.delay, score: 1 - target.delayRate });
+  }
+
+  if (terms.length === 0) {
+    return null;
+  }
+
+  const totalWeight = terms.reduce((sum, term) => sum + term.weight, 0);
+  const weightedScore = terms.reduce((sum, term) => sum + (term.weight / totalWeight) * term.score, 0);
+  return 100 * weightedScore;
+}
+
+export interface StatCard {
+  value: number | null;
+  previousValue: number | null;
+  deltaPercent: number | null;
+}
+
+export interface StatCards {
+  clientsCount: StatCard;
+  opsCount: StatCard;
+  revenue: StatCard;
+  avgWaitTimeMin: StatCard;
+  avgProcessingTimeMin: StatCard;
+  delayRatePercent: StatCard;
+  csi: StatCard;
+}
+
+function toStatCard(value: number | null, previousValue: number | null): StatCard {
+  return { value, previousValue, deltaPercent: computeDelta(value, previousValue) };
+}
+
+// modules.md's module C stat-card list, exactly: clients, ops, revenue,
+// wait time, processing time, delay rate, CSI — no extras. Each current/
+// previous pair comes from the equal-length immediately-preceding period
+// (previousPeriod above).
+export async function computeStatCards(officeId: string, from: string, to: string): Promise<StatCards> {
+  const previous = previousPeriod(from, to);
+
+  const [currentPerf, previousPerf, currentQos, previousQos, currentCsi, previousCsi] = await Promise.all([
+    aggregatePerformance(officeId, from, to),
+    aggregatePerformance(officeId, previous.from, previous.to),
+    aggregateQos(officeId, from, to),
+    aggregateQos(officeId, previous.from, previous.to),
+    computeCsi(officeId, from, to),
+    computeCsi(officeId, previous.from, previous.to),
+  ]);
+
+  return {
+    clientsCount: toStatCard(currentPerf.clientsCount, previousPerf.clientsCount),
+    opsCount: toStatCard(currentPerf.opsCount, previousPerf.opsCount),
+    revenue: toStatCard(currentPerf.revenue, previousPerf.revenue),
+    avgWaitTimeMin: toStatCard(currentQos.avgWaitTimeMin, previousQos.avgWaitTimeMin),
+    avgProcessingTimeMin: toStatCard(currentQos.avgProcessingTimeMin, previousQos.avgProcessingTimeMin),
+    delayRatePercent: toStatCard(currentQos.delayRatePercent, previousQos.delayRatePercent),
+    csi: toStatCard(currentCsi, previousCsi),
+  };
+}
+
+export interface NetworkDeltas {
+  clientsCount: StatCard;
+  opsCount: StatCard;
+  revenue: StatCard;
+}
+
+// Network view's own "period-over-period deltas, network-wide-only
+// metrics" (modules.md module C) — the same Performance/volume core set
+// computeRanking sorts on, aggregated across every office (officeId: null)
+// instead of per-office. Deliberately not computeStatCards with
+// officeId: null: CSI is a single-office concept (its own cross-office
+// normalization only makes sense scored against one office at a time), and
+// module C never lists a network-wide CSI, so reusing computeStatCards here
+// would force a meaningless field rather than actually generalizing it.
+export async function computeNetworkDeltas(from: string, to: string): Promise<NetworkDeltas> {
+  const previous = previousPeriod(from, to);
+
+  const [current, previousAgg] = await Promise.all([aggregatePerformance(null, from, to), aggregatePerformance(null, previous.from, previous.to)]);
+
+  return {
+    clientsCount: toStatCard(current.clientsCount, previousAgg.clientsCount),
+    opsCount: toStatCard(current.opsCount, previousAgg.opsCount),
+    revenue: toStatCard(current.revenue, previousAgg.revenue),
+  };
+}
+
+// --- Peak activity -----------------------------------------------------------
+
+export interface PeakActivityPoint {
+  /** Postgres EXTRACT(DOW ...): 0 = Sunday .. 6 = Saturday. */
+  dayOfWeek: number;
+  opsCount: number;
+}
+
+// Day-of-week only — KpiSnapshot never holds hourly rows (F polls /kpis at
+// daily granularity only; periodStart is @db.Date), so the hourly-heatmap
+// path API-CONTRACT.md/modules.md describe can never actually be fed by
+// this cache. opsCount is the activity signal (counter/staffing workload —
+// the same framing module D uses for why ops volume gets forecasted),
+// summed per weekday across the requested range. Office-scoped only — the
+// network view has no peak-activity chart (modules.md).
+export async function computePeakActivity(officeId: string, from: string, to: string): Promise<PeakActivityPoint[]> {
+  return prisma.$queryRaw<PeakActivityPoint[]>`
+    SELECT
+      EXTRACT(DOW FROM "periodStart")::integer AS "dayOfWeek",
+      SUM("opsCount")::double precision AS "opsCount"
+    FROM "KpiSnapshot"
+    WHERE "officeId" = ${officeId} AND "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    GROUP BY 1
+    ORDER BY 1
+  `;
+}
+
+// --- Office ranking ----------------------------------------------------------
+
+export type RankingSortBy = "clientsCount" | "revenue" | "opsCount";
+
+// Fixed, closed set of column identifiers — never derived from request
+// input beyond selecting one of these three keys, so interpolating the
+// resulting Prisma.Sql into the query text carries no injection risk (same
+// reasoning bulkUpsert.ts documents for its own Prisma.raw table/column
+// names).
+const RANKING_SORT_COLUMNS: Record<RankingSortBy, Prisma.Sql> = {
+  clientsCount: Prisma.raw(`"clientsCount"`),
+  revenue: Prisma.raw(`"revenue"`),
+  opsCount: Prisma.raw(`"opsCount"`),
+};
+
+export interface RankingRow {
+  officeId: string;
+  officeName: string;
+  region: string | null;
+  clientsCount: number;
+  revenue: number;
+  opsCount: number;
+}
+
+// H's "Performance/volume core set" ranking — "who's doing more," a
+// different question from the QoS-based network-average comparison above.
+export async function computeRanking(from: string, to: string, sortBy: RankingSortBy = "revenue"): Promise<RankingRow[]> {
+  return prisma.$queryRaw<RankingRow[]>`
+    SELECT
+      k."officeId" AS "officeId",
+      o."name" AS "officeName",
+      o."region" AS "region",
+      COALESCE(SUM(k."clientsCount"), 0)::double precision AS "clientsCount",
+      COALESCE(SUM(k."revenue"), 0)::double precision AS "revenue",
+      COALESCE(SUM(k."opsCount"), 0)::double precision AS "opsCount"
+    FROM "KpiSnapshot" k
+    JOIN "Office" o ON o."id" = k."officeId"
+    WHERE k."periodStart" >= ${from}::date AND k."periodStart" <= ${to}::date
+    GROUP BY k."officeId", o."name", o."region"
+    ORDER BY ${RANKING_SORT_COLUMNS[sortBy]} DESC
+  `;
+}
