@@ -31,6 +31,55 @@
     "expand": "Développer le menu",
     "comingSoon": "Cette page arrive bientôt."
   },
+  "dashboard": {
+    "office": {
+      "loadingOffice": "Chargement…",
+      "loadError": "Impossible de charger le tableau de bord. Veuillez réessayer.",
+      "noData": "Aucune donnée pour cette période.",
+      "filters": {
+        "granularityAuto": "Auto",
+        "granularityDaily": "Journalière",
+        "granularityMonthly": "Mensuelle",
+        "granularityYearly": "Annuelle"
+      },
+      "statCards": {
+        "clientsCount": "Clients",
+        "opsCount": "Opérations",
+        "revenue": "Chiffre d'affaires",
+        "avgWaitTimeMin": "Temps d'attente moyen",
+        "avgProcessingTimeMin": "Temps de traitement moyen",
+        "delayRatePercent": "Taux de retard",
+        "csi": "Indice de satisfaction (estimé)",
+        "workloadPerAgent": "Charge par agent",
+        "clientsPerAgent": "Clients par agent",
+        "noDelta": "—"
+      },
+      "tabs": {
+        "overview": "Vue d'ensemble",
+        "performance": "Performance",
+        "qualityOfService": "Qualité de service"
+      },
+      "charts": {
+        "clientsCount": "Clients",
+        "opsCount": "Opérations",
+        "revenue": "Chiffre d'affaires",
+        "avgWaitTimeMin": "Temps d'attente moyen (min)",
+        "avgProcessingTimeMin": "Temps de traitement moyen (min)",
+        "complaintRatePercent": "Taux de réclamation",
+        "delayRatePercent": "Taux de retard",
+        "revenuePerClient": "Chiffre d'affaires par client",
+        "networkAverage": "Moyenne réseau"
+      },
+      "csiBreakdown": {
+        "complaint": "Réclamations",
+        "wait": "Temps d'attente",
+        "processing": "Temps de traitement",
+        "delay": "Retards colis",
+        "weight": "Poids : {{weight}}",
+        "notAvailable": "Non disponible"
+      }
+    }
+  },
   "anomalies": {
     "severity": {
       "LOW": "Faible",

@@ -1,0 +1,43 @@
+.collapse {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brand-yellow);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  height: 100%;
+}
+
+.label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.expandIcon {
+  color: var(--brand-navy);
+  transition: transform var(--transition-fast);
+}
+
+.breakdownRow {
+  margin-top: var(--space-xs);
+}
+
+.termCard {
+  text-align: center;
+}
+
+.termLabel {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.termScore {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--brand-navy);
+}
+
+.termWeight {
+  font-size: 11px;
+}

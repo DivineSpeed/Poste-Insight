@@ -143,6 +143,19 @@ describe("GET /dashboard/office", () => {
     expect(response.body.data.networkAverageTrend).toHaveLength(1);
     expect(response.body.data.peakActivity).toHaveLength(1);
   });
+
+  it("includes the CSI breakdown and the workload/clients-per-agent stat cards", async () => {
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/dashboard/office?officeId=bureau-001&from=2026-01-01&to=2026-01-01").set("Cookie", cookie);
+
+    // bureau-001: opsCount 150 / activeAgentsCount 4 = 37.5, clientsCount 100 / 4 = 25.
+    expect(response.body.data.statCards.workloadPerAgent.value).toBeCloseTo(37.5);
+    expect(response.body.data.statCards.clientsPerAgent.value).toBeCloseTo(25);
+    expect(response.body.data.csiBreakdown.complaint.score).not.toBeNull();
+    expect(response.body.data.csiBreakdown.complaint.weight).toBeGreaterThan(0);
+  });
 });
 
 describe("GET /dashboard/network", () => {

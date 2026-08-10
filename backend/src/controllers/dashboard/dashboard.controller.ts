@@ -44,7 +44,7 @@ export async function getOfficeDashboard(req: Request, res: Response): Promise<v
 
   const granularity = resolveGranularity(query.from, query.to, query.granularity);
 
-  const [statCards, performanceTrend, qosTrend, networkAverageTrend, peakActivity] = await Promise.all([
+  const [statCardsResult, performanceTrend, qosTrend, networkAverageTrend, peakActivity] = await Promise.all([
     metricsService.computeStatCards(officeId, query.from, query.to),
     metricsService.computePerformanceSeries(officeId, query.from, query.to, granularity),
     metricsService.computeQosSeries(officeId, query.from, query.to, granularity),
@@ -57,7 +57,8 @@ export async function getOfficeDashboard(req: Request, res: Response): Promise<v
     data: {
       office,
       period: { from: query.from, to: query.to, granularity },
-      statCards,
+      statCards: statCardsResult.statCards,
+      csiBreakdown: statCardsResult.csiBreakdown,
       trend: { performance: performanceTrend, qualityOfService: qosTrend },
       networkAverageTrend,
       peakActivity,

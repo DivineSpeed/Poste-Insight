@@ -30,6 +30,7 @@ interface SnapshotOverrides {
   parcelVolume?: number;
   delayedParcelCount?: number;
   complaintsCount?: number | null;
+  activeAgentsCount?: number;
 }
 
 function snapshot(overrides: SnapshotOverrides) {
@@ -45,7 +46,7 @@ function snapshot(overrides: SnapshotOverrides) {
       parcelVolume: overrides.parcelVolume ?? 0,
       avgParcelDelayDays: null,
       delayedParcelCount: overrides.delayedParcelCount ?? 0,
-      activeAgentsCount: 1,
+      activeAgentsCount: overrides.activeAgentsCount ?? 1,
       complaintsCount: overrides.complaintsCount ?? null,
     },
   });
@@ -148,7 +149,14 @@ describe("computeCsi", () => {
 
     // wait_score = 1-(20-10)/(30-10) = 0.5, processing_score = 1-(10-5)/(15-5) = 0.5
     // CSI = 100*(0.40*0.95 + 0.27*0.5 + 0.20*0.5 + 0.13*0.9) = 73.2
-    expect(csi).toBeCloseTo(73.2);
+    expect(csi.value).toBeCloseTo(73.2);
+    // Breakdown exposes the same per-term scores, at their full (nothing
+    // renormalized) weights, since all four terms were available.
+    expect(csi.breakdown.complaint).toEqual({ score: 0.95, weight: 0.4 });
+    expect(csi.breakdown.wait.score).toBeCloseTo(0.5);
+    expect(csi.breakdown.wait.weight).toBeCloseTo(0.27);
+    expect(csi.breakdown.processing.score).toBeCloseTo(0.5);
+    expect(csi.breakdown.delay.score).toBeCloseTo(0.9);
   });
 
   it("scores a term 1.0 when every office ties (max == min), instead of dividing by zero", async () => {
@@ -158,7 +166,9 @@ describe("computeCsi", () => {
     const csi = await computeCsi("bureau-001", "2026-01-01", "2026-01-01");
 
     // wait_score = processing_score = 1, complaint_score = delay_score = 1 -> CSI = 100.
-    expect(csi).toBeCloseTo(100);
+    expect(csi.value).toBeCloseTo(100);
+    expect(csi.breakdown.wait.score).toBe(1);
+    expect(csi.breakdown.processing.score).toBe(1);
   });
 
   it("drops a term with no underlying data and renormalizes the remaining weights, instead of treating it as 0", async () => {
@@ -171,15 +181,22 @@ describe("computeCsi", () => {
     // wait_score = processing_score = 0 (bureau-001 is the max of a 2-office range), delay_score = 0.9.
     // Complaint term (weight .40) dropped; remaining weights .27+.20+.13=.60 renormalized.
     // CSI = 100 * (.13/.60) * 0.9 = 19.5
-    expect(csi).toBeCloseTo(19.5);
+    expect(csi.value).toBeCloseTo(19.5);
+    // Breakdown makes the drop explicit, rather than silently omitting the
+    // term — score AND weight both reflect "this term didn't count."
+    expect(csi.breakdown.complaint).toEqual({ score: null, weight: 0 });
+    // Delay's weight was renormalized from .13 up to .13/.60 ≈ .2167, since
+    // complaint's .40 share got redistributed among the remaining 3 terms.
+    expect(csi.breakdown.delay.weight).toBeCloseTo(0.13 / 0.6);
   });
 
-  it("returns null when the office has no rows at all for the period", async () => {
+  it("returns a null value and an empty breakdown when the office has no rows at all for the period", async () => {
     await snapshot({ officeId: "bureau-002", periodStart: "2026-01-01", clientsCount: 100 });
 
     const csi = await computeCsi("bureau-001", "2026-01-01", "2026-01-01");
 
-    expect(csi).toBeNull();
+    expect(csi.value).toBeNull();
+    expect(csi.breakdown.complaint.score).toBeNull();
   });
 });
 
@@ -195,23 +212,37 @@ describe("computeStatCards", () => {
     await snapshot({ officeId: "bureau-001", periodStart: "2026-02-02", clientsCount: 80 });
     await snapshot({ officeId: "bureau-001", periodStart: "2026-02-03", clientsCount: 99_999 }); // decoy: after current range
 
-    const statCards = await computeStatCards("bureau-001", "2026-02-01", "2026-02-02");
+    const { statCards } = await computeStatCards("bureau-001", "2026-02-01", "2026-02-02");
 
     expect(statCards.clientsCount.value).toBe(160);
     expect(statCards.clientsCount.previousValue).toBe(100);
     expect(statCards.clientsCount.deltaPercent).toBeCloseTo(60);
   });
 
-  it("wires the csi stat card to the same computeCsi computation", async () => {
+  it("wires the csi stat card and csiBreakdown to the same computeCsi computation", async () => {
     await snapshot({ officeId: "bureau-001", periodStart: "2026-02-01", clientsCount: 100, avgWaitTimeMin: 10, avgProcessingTimeMin: 5, complaintsCount: 0, parcelVolume: 50, delayedParcelCount: 0 });
 
-    const statCards = await computeStatCards("bureau-001", "2026-02-01", "2026-02-01");
-    const expectedCsi = await computeCsi("bureau-001", "2026-02-01", "2026-02-01");
+    const { statCards, csiBreakdown } = await computeStatCards("bureau-001", "2026-02-01", "2026-02-01");
+    const expected = await computeCsi("bureau-001", "2026-02-01", "2026-02-01");
 
-    expect(statCards.csi.value).toBeCloseTo(expectedCsi!);
+    expect(statCards.csi.value).toBeCloseTo(expected.value!);
     // No prior-period rows at all -> previous CSI is null -> no delta.
     expect(statCards.csi.previousValue).toBeNull();
     expect(statCards.csi.deltaPercent).toBeNull();
+    expect(csiBreakdown).toEqual(expected.breakdown);
+  });
+
+  it("computes workloadPerAgent and clientsPerAgent per active agent, without integer-division truncation", async () => {
+    // Deliberately non-evenly-divisible (150/4 = 37.5, 100/4 = 25) — Postgres
+    // truncates a bare bigint/bigint division (both SUM(opsCount) and
+    // SUM(activeAgentsCount) are integer columns), so a fixture that divides
+    // evenly wouldn't have caught the bug this regression-tests.
+    await snapshot({ officeId: "bureau-001", periodStart: "2026-02-01", clientsCount: 100, opsCount: 150, activeAgentsCount: 4 });
+
+    const { statCards } = await computeStatCards("bureau-001", "2026-02-01", "2026-02-01");
+
+    expect(statCards.workloadPerAgent.value).toBeCloseTo(37.5);
+    expect(statCards.clientsPerAgent.value).toBeCloseTo(25);
   });
 });
 

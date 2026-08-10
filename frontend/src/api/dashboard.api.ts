@@ -1,0 +1,94 @@
+import { DASHBOARD_ROUTES } from "./dashboard.api.constants";
+import { apiRequest } from "./http";
+
+export type Granularity = "daily" | "monthly" | "yearly";
+
+// Mirrors metrics.service.ts's StatCard shape exactly — value/previousValue
+// are the equal-length current/previous period aggregates, deltaPercent is
+// null whenever computeDelta couldn't compute a meaningful change (no prior
+// data, or a previous value of 0).
+export interface StatCard {
+  value: number | null;
+  previousValue: number | null;
+  deltaPercent: number | null;
+}
+
+export interface StatCards {
+  clientsCount: StatCard;
+  opsCount: StatCard;
+  revenue: StatCard;
+  avgWaitTimeMin: StatCard;
+  avgProcessingTimeMin: StatCard;
+  delayRatePercent: StatCard;
+  csi: StatCard;
+  workloadPerAgent: StatCard;
+  clientsPerAgent: StatCard;
+}
+
+// One CSI term's contribution — score is null when this office's period had
+// no underlying data for it (dropped, weights renormalized among the rest,
+// see metrics.service.ts's computeCsi); weight is the renormalized weight
+// actually applied (0 when dropped), not the fixed 0.40/0.27/0.20/0.13.
+export interface CsiTermBreakdown {
+  score: number | null;
+  weight: number;
+}
+
+export interface CsiBreakdown {
+  complaint: CsiTermBreakdown;
+  wait: CsiTermBreakdown;
+  processing: CsiTermBreakdown;
+  delay: CsiTermBreakdown;
+}
+
+export interface PerformancePoint {
+  periodStart: string;
+  clientsCount: number;
+  opsCount: number;
+  revenue: number;
+}
+
+export interface QosPoint {
+  periodStart: string;
+  avgWaitTimeMin: number | null;
+  avgProcessingTimeMin: number | null;
+  complaintRatePercent: number | null;
+  delayRatePercent: number | null;
+  revenuePerClient: number | null;
+}
+
+export interface PeakActivityPoint {
+  /** 0 = Sunday .. 6 = Saturday, matching Postgres's EXTRACT(DOW ...) (metrics.service.ts). */
+  dayOfWeek: number;
+  opsCount: number;
+}
+
+export interface DashboardPeriod {
+  from: string;
+  to: string;
+  granularity: Granularity;
+}
+
+export interface OfficeDashboard {
+  office: { id: string; name: string; region: string | null };
+  period: DashboardPeriod;
+  statCards: StatCards;
+  csiBreakdown: CsiBreakdown;
+  trend: { performance: PerformancePoint[]; qualityOfService: QosPoint[] };
+  networkAverageTrend: QosPoint[];
+  peakActivity: PeakActivityPoint[];
+}
+
+// A `type`, not `interface` — apiRequest's `query` option needs the implicit
+// index-signature compatibility only a `type` alias gets (same reasoning as
+// ListAnomaliesParams).
+export type GetOfficeDashboardParams = {
+  officeId?: string;
+  from: string;
+  to: string;
+  granularity?: Granularity;
+};
+
+export async function getOfficeDashboard(params: GetOfficeDashboardParams): Promise<OfficeDashboard> {
+  return apiRequest<OfficeDashboard>(DASHBOARD_ROUTES.OFFICE, { query: params });
+}

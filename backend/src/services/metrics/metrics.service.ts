@@ -211,58 +211,93 @@ async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<Off
   `;
 }
 
+// One term's contribution to CSI, exposed to the frontend (Phase 4's CSI
+// breakdown card) rather than staying an internal-only intermediate value —
+// `score` is the raw 0-1 term score (null when this office's period has no
+// underlying data for it), `weight` is the *renormalized* weight actually
+// applied (0 when the term was dropped) — not the fixed 0.40/0.27/0.20/0.13
+// from CSI_WEIGHTS, since that's not what actually drove the final number
+// once a term is missing.
+export interface CsiTermBreakdown {
+  score: number | null;
+  weight: number;
+}
+
+export interface CsiBreakdown {
+  complaint: CsiTermBreakdown;
+  wait: CsiTermBreakdown;
+  processing: CsiTermBreakdown;
+  delay: CsiTermBreakdown;
+}
+
+export interface CsiResult {
+  value: number | null;
+  breakdown: CsiBreakdown;
+}
+
+const EMPTY_CSI_BREAKDOWN: CsiBreakdown = {
+  complaint: { score: null, weight: 0 },
+  wait: { score: null, weight: 0 },
+  processing: { score: null, weight: 0 },
+  delay: { score: null, weight: 0 },
+};
+
 // modules.md's CSI formula, including its two documented edge cases:
 // max==min across offices (a term's normalization would divide by zero) —
 // that term is 1.0 for every office, since nobody's worse than anyone else.
 // Missing underlying data (no complaint tracking, zero clientsCount/
 // parcelVolume for the whole period) — that term is dropped and the
 // remaining weights renormalized proportionally, never treated as 0.
-// Returns null only when the office has no KpiSnapshot rows at all for the
+// value is null only when the office has no KpiSnapshot rows at all for the
 // period (every term missing, nothing to renormalize against).
-export async function computeCsi(officeId: string, from: string, to: string): Promise<number | null> {
+export async function computeCsi(officeId: string, from: string, to: string): Promise<CsiResult> {
   const offices = await aggregateQosByOfficeForCsi(from, to);
   const target = offices.find((office) => office.officeId === officeId);
   if (!target) {
-    return null;
+    return { value: null, breakdown: EMPTY_CSI_BREAKDOWN };
   }
 
-  const terms: { weight: number; score: number }[] = [];
+  const rawScores: Record<keyof CsiBreakdown, number | null> = { complaint: null, wait: null, processing: null, delay: null };
 
   const waits = offices.map((office) => office.avgWait).filter((value): value is number => value !== null);
   if (target.avgWait !== null && waits.length > 0) {
     const min = Math.min(...waits);
     const max = Math.max(...waits);
-    const score = max === min ? 1 : 1 - (target.avgWait - min) / (max - min);
-    terms.push({ weight: CSI_WEIGHTS.wait, score });
+    rawScores.wait = max === min ? 1 : 1 - (target.avgWait - min) / (max - min);
   }
 
   const processings = offices.map((office) => office.avgProcessing).filter((value): value is number => value !== null);
   if (target.avgProcessing !== null && processings.length > 0) {
     const min = Math.min(...processings);
     const max = Math.max(...processings);
-    const score = max === min ? 1 : 1 - (target.avgProcessing - min) / (max - min);
-    terms.push({ weight: CSI_WEIGHTS.processing, score });
+    rawScores.processing = max === min ? 1 : 1 - (target.avgProcessing - min) / (max - min);
   }
 
   // Clamped per modules.md — unlike delay rate, a complaint rate can exceed
   // 100% (more than one complaint per client), which would otherwise push
   // the score negative.
   if (target.complaintRate !== null) {
-    const score = Math.min(1, Math.max(0, 1 - target.complaintRate));
-    terms.push({ weight: CSI_WEIGHTS.complaint, score });
+    rawScores.complaint = Math.min(1, Math.max(0, 1 - target.complaintRate));
   }
 
   if (target.delayRate !== null) {
-    terms.push({ weight: CSI_WEIGHTS.delay, score: 1 - target.delayRate });
+    rawScores.delay = 1 - target.delayRate;
   }
 
-  if (terms.length === 0) {
-    return null;
+  const includedKeys = (Object.keys(rawScores) as (keyof CsiBreakdown)[]).filter((key) => rawScores[key] !== null);
+  if (includedKeys.length === 0) {
+    return { value: null, breakdown: EMPTY_CSI_BREAKDOWN };
+  }
+  const totalWeight = includedKeys.reduce((sum, key) => sum + CSI_WEIGHTS[key], 0);
+
+  const breakdown = {} as CsiBreakdown;
+  for (const key of Object.keys(rawScores) as (keyof CsiBreakdown)[]) {
+    const score = rawScores[key];
+    breakdown[key] = { score, weight: score === null ? 0 : CSI_WEIGHTS[key] / totalWeight };
   }
 
-  const totalWeight = terms.reduce((sum, term) => sum + term.weight, 0);
-  const weightedScore = terms.reduce((sum, term) => sum + (term.weight / totalWeight) * term.score, 0);
-  return 100 * weightedScore;
+  const value = 100 * includedKeys.reduce((sum, key) => sum + breakdown[key].weight * (rawScores[key] as number), 0);
+  return { value, breakdown };
 }
 
 export interface StatCard {
@@ -279,36 +314,86 @@ export interface StatCards {
   avgProcessingTimeMin: StatCard;
   delayRatePercent: StatCard;
   csi: StatCard;
+  // Not part of modules.md's original module C stat-card list — H's own
+  // "single office ratio metrics" menu defines these (ops_count/
+  // active_agents_count, clients_count/active_agents_count) but no module
+  // ever wired them into a UI until now (added deliberately alongside the
+  // CSI breakdown work, not silently). Neutral operational signals, not
+  // "higher is better" or "lower is better" — modules.md itself frames them
+  // as "operational/business signals, not something a client perceives
+  // directly," so the frontend shows their delta un-colored.
+  workloadPerAgent: StatCard;
+  clientsPerAgent: StatCard;
+}
+
+interface WorkloadAggregate {
+  workloadPerAgent: number | null;
+  clientsPerAgent: number | null;
+}
+
+// opsCount/clientsCount/activeAgentsCount are all Postgres `integer`
+// columns, so SUM(...) on each returns `bigint` — a bare `bigint / bigint`
+// truncates (integer division), and casting the *result* to
+// `double precision` afterward can't recover precision already lost. The
+// numerator's own SUM must be cast to `double precision` before the
+// division runs, same pattern aggregateQosByOfficeForCsi's complaintRate/
+// delayRate already use — caught live: 150 ops / 4 agents came back 37, not
+// 37.5, until this was fixed.
+async function aggregateWorkload(officeId: string | null, from: string, to: string): Promise<WorkloadAggregate> {
+  const [row] = await prisma.$queryRaw<WorkloadAggregate[]>`
+    SELECT
+      (SUM("opsCount")::double precision / NULLIF(SUM("activeAgentsCount"), 0)) AS "workloadPerAgent",
+      (SUM("clientsCount")::double precision / NULLIF(SUM("activeAgentsCount"), 0)) AS "clientsPerAgent"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
+    ${officeFilter(officeId)}
+  `;
+  return row;
 }
 
 function toStatCard(value: number | null, previousValue: number | null): StatCard {
   return { value, previousValue, deltaPercent: computeDelta(value, previousValue) };
 }
 
-// modules.md's module C stat-card list, exactly: clients, ops, revenue,
-// wait time, processing time, delay rate, CSI — no extras. Each current/
-// previous pair comes from the equal-length immediately-preceding period
-// (previousPeriod above).
-export async function computeStatCards(officeId: string, from: string, to: string): Promise<StatCards> {
+export interface StatCardsResult {
+  statCards: StatCards;
+  // The current period's CSI breakdown only — a "previous period breakdown"
+  // isn't needed anywhere (Phase 4's CSI card explains the current number,
+  // not a historical one).
+  csiBreakdown: CsiBreakdown;
+}
+
+// modules.md's module C stat-card list (clients, ops, revenue, wait time,
+// processing time, delay rate, CSI) plus workload/clients per agent (see
+// StatCards' own note). Each current/previous pair comes from the
+// equal-length immediately-preceding period (previousPeriod above).
+export async function computeStatCards(officeId: string, from: string, to: string): Promise<StatCardsResult> {
   const previous = previousPeriod(from, to);
 
-  const [currentPerf, previousPerf, currentQos, previousQos, currentCsi, previousCsi] = await Promise.all([
+  const [currentPerf, previousPerf, currentQos, previousQos, currentCsi, previousCsi, currentWorkload, previousWorkload] = await Promise.all([
     aggregatePerformance(officeId, from, to),
     aggregatePerformance(officeId, previous.from, previous.to),
     aggregateQos(officeId, from, to),
     aggregateQos(officeId, previous.from, previous.to),
     computeCsi(officeId, from, to),
     computeCsi(officeId, previous.from, previous.to),
+    aggregateWorkload(officeId, from, to),
+    aggregateWorkload(officeId, previous.from, previous.to),
   ]);
 
   return {
-    clientsCount: toStatCard(currentPerf.clientsCount, previousPerf.clientsCount),
-    opsCount: toStatCard(currentPerf.opsCount, previousPerf.opsCount),
-    revenue: toStatCard(currentPerf.revenue, previousPerf.revenue),
-    avgWaitTimeMin: toStatCard(currentQos.avgWaitTimeMin, previousQos.avgWaitTimeMin),
-    avgProcessingTimeMin: toStatCard(currentQos.avgProcessingTimeMin, previousQos.avgProcessingTimeMin),
-    delayRatePercent: toStatCard(currentQos.delayRatePercent, previousQos.delayRatePercent),
-    csi: toStatCard(currentCsi, previousCsi),
+    statCards: {
+      clientsCount: toStatCard(currentPerf.clientsCount, previousPerf.clientsCount),
+      opsCount: toStatCard(currentPerf.opsCount, previousPerf.opsCount),
+      revenue: toStatCard(currentPerf.revenue, previousPerf.revenue),
+      avgWaitTimeMin: toStatCard(currentQos.avgWaitTimeMin, previousQos.avgWaitTimeMin),
+      avgProcessingTimeMin: toStatCard(currentQos.avgProcessingTimeMin, previousQos.avgProcessingTimeMin),
+      delayRatePercent: toStatCard(currentQos.delayRatePercent, previousQos.delayRatePercent),
+      csi: toStatCard(currentCsi.value, previousCsi.value),
+      workloadPerAgent: toStatCard(currentWorkload.workloadPerAgent, previousWorkload.workloadPerAgent),
+      clientsPerAgent: toStatCard(currentWorkload.clientsPerAgent, previousWorkload.clientsPerAgent),
+    },
+    csiBreakdown: currentCsi.breakdown,
   };
 }
 

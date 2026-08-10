@@ -1,0 +1,15 @@
+.row {
+  margin-bottom: var(--space-md);
+}
+
+.card {
+  height: 100%;
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-xs);
+  font-size: 13px;
+}

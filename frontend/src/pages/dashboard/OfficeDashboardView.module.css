@@ -1,0 +1,28 @@
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.granularitySelect {
+  width: 140px;
+}
+
+.alert {
+  margin-bottom: var(--space-md);
+}
+
+.tabs {
+  margin-top: var(--space-sm);
+}
+
+/* CSI gets more visual weight than the other stat cards (its own row,
+   capped width) — it's the one card meant to draw a click, not just a
+   glance. */
+.csiWrapper {
+  max-width: 420px;
+  margin-bottom: var(--space-md);
+}
