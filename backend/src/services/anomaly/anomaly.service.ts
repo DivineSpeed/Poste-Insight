@@ -1,9 +1,9 @@
-import { Prisma, type Anomaly } from "@prisma/client";
+import { Prisma, type Anomaly, type AnomalySeverity } from "@prisma/client";
 import { getAnomalies } from "../../clients/biApi/client";
 import type { AnomalyRow } from "../../clients/biApi/client.schemas";
 import { env } from "../../config/env";
 import { bulkUpsert } from "../../lib/bulkUpsert";
-import { formatDateOnly, subtractDays } from "../../lib/date";
+import { addDays, formatDateOnly, subtractDays } from "../../lib/date";
 import { resolvePagination } from "../../lib/pagination";
 import { prisma } from "../../lib/prisma";
 import { ANOMALY_SCORE_CUTOFF } from "./anomaly.constants";
@@ -58,13 +58,18 @@ export async function refreshAnomalyRollingWindow(): Promise<void> {
 
 export interface ListAnomaliesParams {
   officeId?: string;
+  severity?: AnomalySeverity[];
+  /** YYYY-MM-DD, inclusive of the whole day. */
+  from?: string;
+  /** YYYY-MM-DD, inclusive of the whole day. */
+  to?: string;
   page?: number;
   pageSize?: number;
 }
 
 // Module E: "most-recent-first by default" — a fixed orderBy, no sortBy
-// param, matching refinement.md's documented scope (only an office filter
-// is called for, not a general-purpose sortable table like Users).
+// param, matching refinement.md's documented scope (office, severity, and
+// date-range filters — not a general-purpose sortable table like Users).
 //
 // Only analysisStatus=COMPLETED rows are ever returned — module I: "the
 // anomaly simply doesn't appear in the list or anywhere else until
@@ -75,9 +80,21 @@ export async function listAnomalies(
   params: ListAnomaliesParams,
 ): Promise<{ anomalies: Anomaly[]; total: number; page: number; pageSize: number }> {
   const { page, pageSize, skip, take } = resolvePagination(params);
+  // occurredAt is a full DateTime, not a @db.Date column (unlike
+  // KpiSnapshot.periodStart) — `to` needs an exclusive next-day upper bound
+  // to actually include every moment of that day, not just its midnight.
   const where: Prisma.AnomalyWhereInput = {
     analysisStatus: "COMPLETED",
     ...(params.officeId ? { officeId: params.officeId } : {}),
+    ...(params.severity && params.severity.length > 0 ? { severity: { in: params.severity } } : {}),
+    ...(params.from || params.to
+      ? {
+          occurredAt: {
+            ...(params.from ? { gte: new Date(`${params.from}T00:00:00.000Z`) } : {}),
+            ...(params.to ? { lt: addDays(new Date(`${params.to}T00:00:00.000Z`), 1) } : {}),
+          },
+        }
+      : {}),
   };
 
   const [anomalies, total] = await Promise.all([

@@ -50,9 +50,10 @@
         "avgProcessingTimeMin": "Temps de traitement moyen",
         "delayRatePercent": "Taux de retard",
         "csi": "Indice de satisfaction (estimé)",
-        "workloadPerAgent": "Charge par agent",
+        "workloadPerAgent": "Opérations par agent",
         "clientsPerAgent": "Clients par agent",
-        "noDelta": "—"
+        "noDelta": "—",
+        "comparedTo": "vs {{range}}"
       },
       "tabs": {
         "overview": "Vue d'ensemble",
@@ -76,7 +77,10 @@
         "processing": "Temps de traitement",
         "delay": "Retards colis",
         "weight": "Poids : {{weight}}",
-        "notAvailable": "Non disponible"
+        "notAvailable": "Non disponible",
+        "tooltipAriaLabel": "Comment l'indice de satisfaction est calculé",
+        "tooltipIntro": "Calculé à partir de 4 signaux, chacun pondéré :",
+        "tooltipFooter": "Moins il y en a, meilleur est le score."
       }
     }
   },
@@ -93,7 +97,8 @@
       "showNew": "Afficher",
       "filters": {
         "office": "Bureau",
-        "officeAll": "Tous les bureaux"
+        "officeAll": "Tous les bureaux",
+        "severityAll": "Toutes sévérités"
       },
       "columns": {
         "occurredAt": "Survenue le",

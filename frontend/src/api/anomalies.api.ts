@@ -27,6 +27,11 @@ export interface AnomalySummary {
 // same reason (there, a z.infer<...> already produces a `type`).
 export type ListAnomaliesParams = {
   officeId?: string;
+  severity?: AnomalySeverity[];
+  /** YYYY-MM-DD, inclusive of the whole day. */
+  from?: string;
+  /** YYYY-MM-DD, inclusive of the whole day. */
+  to?: string;
   page?: number;
   pageSize?: number;
 };

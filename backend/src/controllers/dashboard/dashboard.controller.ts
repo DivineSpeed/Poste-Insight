@@ -56,7 +56,7 @@ export async function getOfficeDashboard(req: Request, res: Response): Promise<v
     success: true,
     data: {
       office,
-      period: { from: query.from, to: query.to, granularity },
+      period: { from: query.from, to: query.to, granularity, previous: statCardsResult.previousPeriod },
       statCards: statCardsResult.statCards,
       csiBreakdown: statCardsResult.csiBreakdown,
       trend: { performance: performanceTrend, qualityOfService: qosTrend },

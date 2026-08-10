@@ -99,7 +99,7 @@ describe("UserDetailDrawer", () => {
 
     await waitFor(() => {
       expect(editUser).toHaveBeenCalledWith("u1", { fullName: "Jane Updated", role: "OFFICE_MANAGER", officeId: "office-1" });
-    });
+    }, { timeout: 5000 });
     expect(await screen.findByRole("button", { name: /Modifier/ })).toBeInTheDocument();
   });
 

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Granularity } from "../../api/dashboard.api";
 import { useOfficeDashboard } from "../../hooks/useDashboard";
-import { CsiStatCard } from "./CsiStatCard";
 import { StatCardsRow } from "./StatCardsRow";
 import { PerformanceChartsGrid, QosChartsGrid } from "./TrendChartsSection";
 import styles from "./OfficeDashboardView.module.css";
@@ -81,12 +80,7 @@ export function OfficeDashboardView({ officeId }: OfficeDashboardViewProps) {
                 key: "overview",
                 label: t("dashboard.office.tabs.overview"),
                 children: (
-                  <>
-                    <div className={styles.csiWrapper}>
-                      <CsiStatCard statCard={data.statCards.csi} breakdown={data.csiBreakdown} />
-                    </div>
-                    <StatCardsRow statCards={data.statCards} />
-                  </>
+                  <StatCardsRow statCards={data.statCards} csiBreakdown={data.csiBreakdown} previousPeriod={data.period.previous} />
                 ),
               },
               {

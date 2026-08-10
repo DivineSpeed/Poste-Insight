@@ -1,12 +1,9 @@
 import { useTranslation } from "react-i18next";
 import type { Granularity, PerformancePoint, QosPoint } from "../../api/dashboard.api";
+import { currencyFormatter, minutesFormatter, numberFormatter, percentFormatter } from "../../lib/formatters";
 import { TrendChart } from "./TrendChart";
 import type { TrendChartPoint } from "./TrendChart";
 import styles from "./TrendChartsSection.module.css";
-
-const numberFormatter = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
-const minutesFormatter = (value: number) => `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} min`;
-const percentFormatter = (value: number) => `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 
 function toPoints<T extends { periodStart: string }, K extends keyof T>(rows: T[], key: K): TrendChartPoint[] {
   return rows.map((row) => ({ periodStart: row.periodStart, value: row[key] as unknown as number | null }));
@@ -15,7 +12,7 @@ function toPoints<T extends { periodStart: string }, K extends keyof T>(rows: T[
 const PERFORMANCE_CHARTS = [
   { key: "clientsCount", titleKey: "dashboard.office.charts.clientsCount", formatter: numberFormatter },
   { key: "opsCount", titleKey: "dashboard.office.charts.opsCount", formatter: numberFormatter },
-  { key: "revenue", titleKey: "dashboard.office.charts.revenue", formatter: numberFormatter },
+  { key: "revenue", titleKey: "dashboard.office.charts.revenue", formatter: currencyFormatter },
 ] as const;
 
 const QOS_CHARTS = [
@@ -23,7 +20,7 @@ const QOS_CHARTS = [
   { key: "avgProcessingTimeMin", titleKey: "dashboard.office.charts.avgProcessingTimeMin", formatter: minutesFormatter },
   { key: "complaintRatePercent", titleKey: "dashboard.office.charts.complaintRatePercent", formatter: percentFormatter },
   { key: "delayRatePercent", titleKey: "dashboard.office.charts.delayRatePercent", formatter: percentFormatter },
-  { key: "revenuePerClient", titleKey: "dashboard.office.charts.revenuePerClient", formatter: numberFormatter },
+  { key: "revenuePerClient", titleKey: "dashboard.office.charts.revenuePerClient", formatter: currencyFormatter },
 ] as const;
 
 interface PerformanceChartsGridProps {

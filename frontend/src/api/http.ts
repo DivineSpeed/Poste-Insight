@@ -15,7 +15,10 @@ export function getApiUrl(path: string): string {
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined>;
+  // An array value serializes as a repeated key (?severity=HIGH&severity=MEDIUM),
+  // matching Express's own query-parser shape — first real need: anomalies'
+  // severity filter (listAnomaliesQuerySchema.severity accepts one-or-more).
+  query?: Record<string, string | number | boolean | string[] | undefined>;
 }
 
 function buildUrl(path: string, query: RequestOptions["query"]): string {
@@ -24,7 +27,14 @@ function buildUrl(path: string, query: RequestOptions["query"]): string {
   }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined) {
+    if (value === undefined) {
+      continue;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        params.append(key, item);
+      }
+    } else {
       params.set(key, String(value));
     }
   }

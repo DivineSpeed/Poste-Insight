@@ -188,6 +188,13 @@ interface OfficeQosForCsi {
   avgProcessing: number | null;
   complaintRate: number | null;
   delayRate: number | null;
+  // Raw sums behind complaintRate/delayRate, kept alongside the rate — the
+  // formula still scores on the rate, but the frontend's CSI breakdown
+  // (Phase 4's dashboard polish) shows the raw count instead of a rate, to
+  // avoid "98% Réclamations" reading like a complaint rate instead of a
+  // goodness score.
+  complaintsCountSum: number | null;
+  delayedParcelCountSum: number | null;
 }
 
 // One row per office for the period — CSI needs every office's own
@@ -204,7 +211,9 @@ async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<Off
       (SUM("avgWaitTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgWait",
       (SUM("avgProcessingTimeMin" * "clientsCount") / NULLIF(SUM("clientsCount"), 0))::double precision AS "avgProcessing",
       (SUM("complaintsCount")::double precision / NULLIF(SUM("clientsCount"), 0)) AS "complaintRate",
-      (SUM("delayedParcelCount")::double precision / NULLIF(SUM("parcelVolume"), 0)) AS "delayRate"
+      (SUM("delayedParcelCount")::double precision / NULLIF(SUM("parcelVolume"), 0)) AS "delayRate",
+      SUM("complaintsCount")::double precision AS "complaintsCountSum",
+      SUM("delayedParcelCount")::double precision AS "delayedParcelCountSum"
     FROM "KpiSnapshot"
     WHERE "periodStart" >= ${from}::date AND "periodStart" <= ${to}::date
     GROUP BY "officeId"
@@ -213,13 +222,17 @@ async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<Off
 
 // One term's contribution to CSI, exposed to the frontend (Phase 4's CSI
 // breakdown card) rather than staying an internal-only intermediate value —
-// `score` is the raw 0-1 term score (null when this office's period has no
-// underlying data for it), `weight` is the *renormalized* weight actually
-// applied (0 when the term was dropped) — not the fixed 0.40/0.27/0.20/0.13
-// from CSI_WEIGHTS, since that's not what actually drove the final number
-// once a term is missing.
+// `rawValue` is the term's own real-world metric (avg wait/processing
+// minutes, raw complaint/delayed-parcel count for the period; null when this
+// office's period has no underlying data for it), never the normalized 0-1
+// score the formula actually scores on internally — a raw percentage/score
+// reads as ambiguous or, for complaints specifically, actively misleading
+// ("98% Réclamations" reads like a complaint rate, not a goodness score).
+// `weight` is the *renormalized* weight actually applied (0 when the term
+// was dropped) — not the fixed 0.40/0.27/0.20/0.13 from CSI_WEIGHTS, since
+// that's not what actually drove the final number once a term is missing.
 export interface CsiTermBreakdown {
-  score: number | null;
+  rawValue: number | null;
   weight: number;
 }
 
@@ -236,10 +249,10 @@ export interface CsiResult {
 }
 
 const EMPTY_CSI_BREAKDOWN: CsiBreakdown = {
-  complaint: { score: null, weight: 0 },
-  wait: { score: null, weight: 0 },
-  processing: { score: null, weight: 0 },
-  delay: { score: null, weight: 0 },
+  complaint: { rawValue: null, weight: 0 },
+  wait: { rawValue: null, weight: 0 },
+  processing: { rawValue: null, weight: 0 },
+  delay: { rawValue: null, weight: 0 },
 };
 
 // modules.md's CSI formula, including its two documented edge cases:
@@ -290,10 +303,20 @@ export async function computeCsi(officeId: string, from: string, to: string): Pr
   }
   const totalWeight = includedKeys.reduce((sum, key) => sum + CSI_WEIGHTS[key], 0);
 
+  // The term's own real-world value, shown instead of the normalized score
+  // (see CsiTermBreakdown) — complaint/delay are raw counts, not the rates
+  // the formula actually scores on internally.
+  const rawValuesByKey: Record<keyof CsiBreakdown, number | null> = {
+    complaint: target.complaintsCountSum,
+    wait: target.avgWait,
+    processing: target.avgProcessing,
+    delay: target.delayedParcelCountSum,
+  };
+
   const breakdown = {} as CsiBreakdown;
   for (const key of Object.keys(rawScores) as (keyof CsiBreakdown)[]) {
     const score = rawScores[key];
-    breakdown[key] = { score, weight: score === null ? 0 : CSI_WEIGHTS[key] / totalWeight };
+    breakdown[key] = { rawValue: score === null ? null : rawValuesByKey[key], weight: score === null ? 0 : CSI_WEIGHTS[key] / totalWeight };
   }
 
   const value = 100 * includedKeys.reduce((sum, key) => sum + breakdown[key].weight * (rawScores[key] as number), 0);
@@ -361,6 +384,11 @@ export interface StatCardsResult {
   // isn't needed anywhere (Phase 4's CSI card explains the current number,
   // not a historical one).
   csiBreakdown: CsiBreakdown;
+  // The equal-length immediately-preceding range every delta above was
+  // actually computed against (previousPeriod below) — exposed so the
+  // frontend can show what "vs previous period" concretely means instead of
+  // leaving it implicit (Phase 3's dashboard polish).
+  previousPeriod: { from: string; to: string };
 }
 
 // modules.md's module C stat-card list (clients, ops, revenue, wait time,
@@ -394,6 +422,7 @@ export async function computeStatCards(officeId: string, from: string, to: strin
       clientsPerAgent: toStatCard(currentWorkload.clientsPerAgent, previousWorkload.clientsPerAgent),
     },
     csiBreakdown: currentCsi.breakdown,
+    previousPeriod: previous,
   };
 }
 

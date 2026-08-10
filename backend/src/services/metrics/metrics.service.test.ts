@@ -150,13 +150,15 @@ describe("computeCsi", () => {
     // wait_score = 1-(20-10)/(30-10) = 0.5, processing_score = 1-(10-5)/(15-5) = 0.5
     // CSI = 100*(0.40*0.95 + 0.27*0.5 + 0.20*0.5 + 0.13*0.9) = 73.2
     expect(csi.value).toBeCloseTo(73.2);
-    // Breakdown exposes the same per-term scores, at their full (nothing
-    // renormalized) weights, since all four terms were available.
-    expect(csi.breakdown.complaint).toEqual({ score: 0.95, weight: 0.4 });
-    expect(csi.breakdown.wait.score).toBeCloseTo(0.5);
+    // Breakdown exposes each term's own raw value (never the normalized
+    // score the formula scores on internally — see CsiTermBreakdown), at
+    // their full (nothing renormalized) weights, since all four terms were
+    // available. Complaint/delay are raw counts, wait/processing raw minutes.
+    expect(csi.breakdown.complaint).toEqual({ rawValue: 5, weight: 0.4 });
+    expect(csi.breakdown.wait.rawValue).toBeCloseTo(20);
     expect(csi.breakdown.wait.weight).toBeCloseTo(0.27);
-    expect(csi.breakdown.processing.score).toBeCloseTo(0.5);
-    expect(csi.breakdown.delay.score).toBeCloseTo(0.9);
+    expect(csi.breakdown.processing.rawValue).toBeCloseTo(10);
+    expect(csi.breakdown.delay.rawValue).toBeCloseTo(5);
   });
 
   it("scores a term 1.0 when every office ties (max == min), instead of dividing by zero", async () => {
@@ -166,9 +168,11 @@ describe("computeCsi", () => {
     const csi = await computeCsi("bureau-001", "2026-01-01", "2026-01-01");
 
     // wait_score = processing_score = 1, complaint_score = delay_score = 1 -> CSI = 100.
+    // The tie only affects the internal score (both terms still 1.0
+    // internally) — the exposed rawValue stays the office's own real number.
     expect(csi.value).toBeCloseTo(100);
-    expect(csi.breakdown.wait.score).toBe(1);
-    expect(csi.breakdown.processing.score).toBe(1);
+    expect(csi.breakdown.wait.rawValue).toBe(999);
+    expect(csi.breakdown.processing.rawValue).toBe(999);
   });
 
   it("drops a term with no underlying data and renormalizes the remaining weights, instead of treating it as 0", async () => {
@@ -183,8 +187,8 @@ describe("computeCsi", () => {
     // CSI = 100 * (.13/.60) * 0.9 = 19.5
     expect(csi.value).toBeCloseTo(19.5);
     // Breakdown makes the drop explicit, rather than silently omitting the
-    // term — score AND weight both reflect "this term didn't count."
-    expect(csi.breakdown.complaint).toEqual({ score: null, weight: 0 });
+    // term — rawValue AND weight both reflect "this term didn't count."
+    expect(csi.breakdown.complaint).toEqual({ rawValue: null, weight: 0 });
     // Delay's weight was renormalized from .13 up to .13/.60 ≈ .2167, since
     // complaint's .40 share got redistributed among the remaining 3 terms.
     expect(csi.breakdown.delay.weight).toBeCloseTo(0.13 / 0.6);
@@ -196,7 +200,7 @@ describe("computeCsi", () => {
     const csi = await computeCsi("bureau-001", "2026-01-01", "2026-01-01");
 
     expect(csi.value).toBeNull();
-    expect(csi.breakdown.complaint.score).toBeNull();
+    expect(csi.breakdown.complaint.rawValue).toBeNull();
   });
 });
 
@@ -212,11 +216,14 @@ describe("computeStatCards", () => {
     await snapshot({ officeId: "bureau-001", periodStart: "2026-02-02", clientsCount: 80 });
     await snapshot({ officeId: "bureau-001", periodStart: "2026-02-03", clientsCount: 99_999 }); // decoy: after current range
 
-    const { statCards } = await computeStatCards("bureau-001", "2026-02-01", "2026-02-02");
+    const { statCards, previousPeriod } = await computeStatCards("bureau-001", "2026-02-01", "2026-02-02");
 
     expect(statCards.clientsCount.value).toBe(160);
     expect(statCards.clientsCount.previousValue).toBe(100);
     expect(statCards.clientsCount.deltaPercent).toBeCloseTo(60);
+    // The exact range every delta above was computed against — exposed so
+    // the frontend can show what "vs previous period" concretely means.
+    expect(previousPeriod).toEqual({ from: "2026-01-30", to: "2026-01-31" });
   });
 
   it("wires the csi stat card and csiBreakdown to the same computeCsi computation", async () => {

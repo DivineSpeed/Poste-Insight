@@ -18,11 +18,3 @@
 .tabs {
   margin-top: var(--space-sm);
 }
-
-/* CSI gets more visual weight than the other stat cards (its own row,
-   capped width) — it's the one card meant to draw a click, not just a
-   glance. */
-.csiWrapper {
-  max-width: 420px;
-  margin-bottom: var(--space-md);
-}

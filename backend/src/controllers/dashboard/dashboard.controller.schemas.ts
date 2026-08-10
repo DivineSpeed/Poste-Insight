@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { dateOnlySchema as dateOnly } from "../../lib/dateOnlySchema";
 
-const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
 const granularitySchema = z.enum(["daily", "monthly", "yearly"]);
 
 // officeId is accepted here for an Administrator's own optional filter — an

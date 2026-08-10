@@ -32,3 +32,13 @@ export function formatShortDate(value: string, granularity: "daily" | "monthly" 
   }
   return shortDayFormatter.format(date);
 }
+
+// A stat card's delta-comparison caption (DeltaBadge) — "what period was
+// this actually compared against" (modules.md's own stat-card requirement),
+// day/month only (no year): the equal-length immediately-preceding period
+// metrics.service.ts's previousPeriod() computes is short enough in
+// practice that a year would just be repeated noise, not disambiguating
+// information.
+export function formatDateRange(from: string, to: string): string {
+  return `${shortDayFormatter.format(new Date(from))}–${shortDayFormatter.format(new Date(to))}`;
+}

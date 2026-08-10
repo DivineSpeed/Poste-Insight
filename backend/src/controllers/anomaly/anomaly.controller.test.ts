@@ -75,6 +75,19 @@ describe("GET /anomalies", () => {
     expect(filtered.body.data.anomalies.map((a: { id: string }) => a.id)).toEqual(["anm-office-2"]);
   });
 
+  it("filters by severity (repeated query param) and by date range together", async () => {
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+    await prisma.anomaly.update({ where: { id: "anm-office-1" }, data: { severity: "HIGH" } });
+    await prisma.anomaly.update({ where: { id: "anm-office-2" }, data: { severity: "LOW" } });
+
+    const bySeverity = await request(app).get("/anomalies?severity=HIGH").set("Cookie", cookie);
+    expect(bySeverity.body.data.anomalies.map((a: { id: string }) => a.id)).toEqual(["anm-office-1"]);
+
+    const byDateRange = await request(app).get("/anomalies?from=2026-01-02&to=2026-01-02").set("Cookie", cookie);
+    expect(byDateRange.body.data.anomalies.map((a: { id: string }) => a.id)).toEqual(["anm-office-2"]);
+  });
+
   it("serializes anomalyScore as a JSON number, not Prisma Decimal's default string", async () => {
     await createUserInDb("admin@example.com", "ADMIN");
     const cookie = await loginCookie("admin@example.com");

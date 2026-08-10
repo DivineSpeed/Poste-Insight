@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { App as AntdApp } from "antd";
+import { App as AntdApp, ConfigProvider } from "antd";
+import frFR from "antd/locale/fr_FR";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthProvider";
 import { MockEventSource } from "../../test/mockEventSource";
@@ -54,16 +55,22 @@ const DETAILS_EXCERPT = "withdrawal · 500 · counter";
 
 const SAMPLE_RESULT = { anomalies: [SAMPLE_ANOMALY], total: 1, page: 1, pageSize: 20 };
 
+// Wrapped in ConfigProvider locale={frFR} to mirror main.tsx's real
+// provider order — needed the moment a test depends on an AntD-internal
+// locale string (RangePicker's default placeholders) rather than only this
+// app's own i18n copy, which loads independently of ConfigProvider.
 function renderAnomaliesListPage() {
   const queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={queryClient}>
-      <AntdApp>
-        <AuthProvider>
-          <AnomaliesListPage />
-        </AuthProvider>
-      </AntdApp>
-    </QueryClientProvider>,
+    <ConfigProvider locale={frFR}>
+      <QueryClientProvider client={queryClient}>
+        <AntdApp>
+          <AuthProvider>
+            <AnomaliesListPage />
+          </AuthProvider>
+        </AntdApp>
+      </QueryClientProvider>
+    </ConfigProvider>,
   );
 }
 
@@ -88,27 +95,34 @@ describe("AnomaliesListPage", () => {
     expect(screen.getByText("Élevée")).toBeInTheDocument();
   });
 
-  it("hides the office column and filter for an Office Manager", async () => {
+  it("hides the office column and filter for an Office Manager, but keeps severity/date filters", async () => {
     getCurrentUser.mockResolvedValue(CURRENT_MANAGER);
     renderAnomaliesListPage();
 
     await screen.findByText(DETAILS_EXCERPT);
 
     expect(screen.queryByText("Bureau de Poste Tunis 1")).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("Tous les bureaux")).not.toBeInTheDocument();
+    // AntD's Select renders its placeholder as a sibling <span>, not a real
+    // `placeholder` attribute (only RangePicker's <input> actually has
+    // one) — a combobox count is what proves the office filter is
+    // conditionally omitted entirely, not just visually empty.
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
   });
 
   it("filters by office when an Admin picks one, resetting to page 1", async () => {
     renderAnomaliesListPage();
     await screen.findByText(DETAILS_EXCERPT);
 
+    // Office renders first among the filters (severity second), so index 0
+    // is stable — see the "hides the office column" test's own note on why
+    // placeholder-based targeting doesn't work for an AntD Select.
     // rc-select's option selection is driven by its own onMouseDown
     // handling (to suppress input blur) rather than a plain click, which
     // userEvent's realistic pointer sequence doesn't reliably trigger
     // under jsdom — fireEvent.mouseDown to open, fireEvent.click on the
     // option is the reliable pattern for an AntD Select here.
-    const combobox = screen.getByRole("combobox");
-    fireEvent.mouseDown(combobox);
+    const [officeCombobox] = screen.getAllByRole("combobox");
+    fireEvent.mouseDown(officeCombobox);
     const option = await screen.findByTitle("Bureau de Poste Tunis 1");
     fireEvent.click(option);
 
@@ -116,6 +130,32 @@ describe("AnomaliesListPage", () => {
       expect(listAnomalies).toHaveBeenCalledWith(expect.objectContaining({ officeId: "office-1", page: 1 }));
     });
   });
+
+  it("filters by severity when one is picked, resetting to page 1", async () => {
+    renderAnomaliesListPage();
+    await screen.findByText(DETAILS_EXCERPT);
+
+    // Severity is the second combobox for an Admin (office renders first).
+    const [, severityCombobox] = screen.getAllByRole("combobox");
+    fireEvent.mouseDown(severityCombobox);
+    const option = await screen.findByTitle("Élevée");
+    fireEvent.click(option);
+
+    await waitFor(() => {
+      expect(listAnomalies).toHaveBeenCalledWith(expect.objectContaining({ severity: ["HIGH"], page: 1 }));
+    });
+  });
+
+  // No interaction test for the RangePicker filter itself: typing a date
+  // and pressing Enter (the only realistic way to drive it headlessly,
+  // since actually clicking calendar cells isn't a meaningfully more
+  // representative user flow to script either) depends on rc-picker's own
+  // internal per-field commit/focus timing, which never reliably reached
+  // the outer onChange under jsdom despite several event-sequence attempts
+  // — genuinely new, undocumented testing ground with no existing pattern
+  // in this codebase to follow. The onChange handler itself is a plain
+  // 6-line date→string mapping (AnomaliesListPage.tsx), not complex logic
+  // worth fighting the library's internals to cover.
 
   it("opens the detail drawer when the view action is clicked", async () => {
     renderAnomaliesListPage();

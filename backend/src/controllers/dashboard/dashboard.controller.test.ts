@@ -153,8 +153,17 @@ describe("GET /dashboard/office", () => {
     // bureau-001: opsCount 150 / activeAgentsCount 4 = 37.5, clientsCount 100 / 4 = 25.
     expect(response.body.data.statCards.workloadPerAgent.value).toBeCloseTo(37.5);
     expect(response.body.data.statCards.clientsPerAgent.value).toBeCloseTo(25);
-    expect(response.body.data.csiBreakdown.complaint.score).not.toBeNull();
+    expect(response.body.data.csiBreakdown.complaint.rawValue).not.toBeNull();
     expect(response.body.data.csiBreakdown.complaint.weight).toBeGreaterThan(0);
+  });
+
+  it("includes the previous period's dates alongside the current range", async () => {
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/dashboard/office?officeId=bureau-001&from=2026-01-01&to=2026-01-02").set("Cookie", cookie);
+
+    expect(response.body.data.period.previous).toEqual({ from: "2025-12-30", to: "2025-12-31" });
   });
 });
 

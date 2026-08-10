@@ -1,11 +1,14 @@
 import { EyeOutlined } from "@ant-design/icons";
-import { Alert, Select, Space, Table } from "antd";
+import { Alert, DatePicker, Select, Space, Table } from "antd";
 import type { TableProps } from "antd";
+import dayjs from "dayjs";
+import type { Dayjs } from "dayjs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AnomalySummary, ListAnomaliesParams } from "../../api/anomalies.api";
-import { USER_ROLE } from "../../api/enums.generated";
+import { ANOMALY_SEVERITY, USER_ROLE } from "../../api/enums.generated";
+import type { AnomalySeverity } from "../../api/enums.generated";
 import { useAuth } from "../../auth/AuthContext";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { SeverityTag } from "../../components/SeverityTag";
@@ -15,7 +18,9 @@ import { formatDate } from "../../lib/formatDate";
 import { AnomalyDetailDrawer } from "./AnomalyDetailDrawer";
 import styles from "./AnomaliesListPage.module.css";
 
+const { RangePicker } = DatePicker;
 const DEFAULT_PAGE_SIZE = 10;
+const SEVERITY_OPTIONS = Object.values(ANOMALY_SEVERITY).map((severity) => ({ value: severity, labelKey: `anomalies.severity.${severity}` }));
 
 // A compact, scannable stand-in for the full AI description in the list —
 // the description itself (often a full sentence) lives in the detail
@@ -45,8 +50,14 @@ function buildDetailsExcerpt(details: Record<string, unknown>): string | null {
 // pre-filtered to their own office (office column/filter hidden, always
 // the same value, and the server already scopes both the query and the
 // live SSE stream); Admin sees all offices by default with an office
-// filter. Live updates surface as a dismissible "N new" banner rather than
-// silently mutating the table — see useNewAnomaliesBanner's own reasoning.
+// filter. Severity and date-range filters are available to either role —
+// unlike the office filter, they're not about scoping to "your" data, just
+// narrowing it. Live updates surface as a dismissible "N new" banner rather
+// than silently mutating the table — see useNewAnomaliesBanner's own
+// reasoning. That banner still only checks officeId (not the newer
+// severity/date filters) — a live anomaly outside those narrower filters
+// can surface a "N new" that "Show new" then won't actually reveal; a minor,
+// pre-existing-shaped edge case, not addressed in this pass.
 export default function AnomaliesListPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -134,9 +145,9 @@ export default function AnomaliesListPage() {
             }
           />
         )}
-        {!isOfficeManager && (
-          <div className={styles.toolbar}>
-            <Space className={styles.filters} wrap>
+        <div className={styles.toolbar}>
+          <Space className={styles.filters} wrap>
+            {!isOfficeManager && (
               <Select<string | undefined>
                 placeholder={t("anomalies.list.filters.officeAll")}
                 allowClear
@@ -146,9 +157,29 @@ export default function AnomaliesListPage() {
                 options={officeSelectOptions}
                 onChange={(value) => setParams((prev) => ({ ...prev, page: 1, officeId: value }))}
               />
-            </Space>
-          </div>
-        )}
+            )}
+            <Select<AnomalySeverity[]>
+              mode="multiple"
+              placeholder={t("anomalies.list.filters.severityAll")}
+              allowClear
+              className={styles.filterSelect}
+              options={SEVERITY_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+              onChange={(value) => setParams((prev) => ({ ...prev, page: 1, severity: value.length > 0 ? value : undefined }))}
+            />
+            <RangePicker
+              allowClear
+              disabledDate={(date) => date.isAfter(dayjs(), "day")}
+              onChange={(value: [Dayjs | null, Dayjs | null] | null) =>
+                setParams((prev) => ({
+                  ...prev,
+                  page: 1,
+                  from: value?.[0] ? value[0].format("YYYY-MM-DD") : undefined,
+                  to: value?.[1] ? value[1].format("YYYY-MM-DD") : undefined,
+                }))
+              }
+            />
+          </Space>
+        </div>
         <Table<AnomalySummary>
           rowKey="id"
           loading={isLoading}

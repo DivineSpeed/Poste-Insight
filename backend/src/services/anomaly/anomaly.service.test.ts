@@ -112,6 +112,27 @@ describe("listAnomalies", () => {
     expect(result.total).toBe(1);
   });
 
+  it("filters by severity, accepting more than one value", async () => {
+    await prisma.anomaly.update({ where: { id: "anm-1" }, data: { severity: "HIGH" } });
+    await prisma.anomaly.update({ where: { id: "anm-2" }, data: { severity: "LOW" } });
+    await prisma.anomaly.update({ where: { id: "anm-3" }, data: { severity: "MEDIUM" } });
+
+    const highOnly = await listAnomalies({ severity: ["HIGH"] });
+    expect(highOnly.anomalies.map((a) => a.id)).toEqual(["anm-1"]);
+
+    const highOrMedium = await listAnomalies({ severity: ["HIGH", "MEDIUM"] });
+    expect(highOrMedium.anomalies.map((a) => a.id)).toEqual(["anm-3", "anm-1"]);
+  });
+
+  it("filters by a from/to date range, inclusive of the whole day on both ends", async () => {
+    // anm-1 occurredAt 01-01, anm-3 01-02, anm-2 01-03.
+    const exactDay = await listAnomalies({ from: "2026-01-02", to: "2026-01-02" });
+    expect(exactDay.anomalies.map((a) => a.id)).toEqual(["anm-3"]);
+
+    const range = await listAnomalies({ from: "2026-01-01", to: "2026-01-02" });
+    expect(range.anomalies.map((a) => a.id)).toEqual(["anm-3", "anm-1"]);
+  });
+
   it("paginates using the shared resolvePagination helper", async () => {
     const result = await listAnomalies({ page: 2, pageSize: 2 });
     expect(result.anomalies.map((a) => a.id)).toEqual(["anm-1"]);

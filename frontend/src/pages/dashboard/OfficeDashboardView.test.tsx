@@ -25,7 +25,7 @@ const EMPTY_STAT_CARD = { value: null, previousValue: null, deltaPercent: null }
 
 const SAMPLE_DASHBOARD: OfficeDashboard = {
   office: { id: "bureau-001", name: "Bureau de Poste Tunis 1", region: "Tunis" },
-  period: { from: "2026-01-01", to: "2026-01-31", granularity: "daily" },
+  period: { from: "2026-01-01", to: "2026-01-31", granularity: "daily", previous: { from: "2025-12-01", to: "2025-12-31" } },
   statCards: {
     clientsCount: { value: 150, previousValue: 100, deltaPercent: 50 },
     opsCount: EMPTY_STAT_CARD,
@@ -38,10 +38,10 @@ const SAMPLE_DASHBOARD: OfficeDashboard = {
     clientsPerAgent: EMPTY_STAT_CARD,
   },
   csiBreakdown: {
-    complaint: { score: 0.95, weight: 0.4 },
-    wait: { score: 0.5, weight: 0.27 },
-    processing: { score: 0.5, weight: 0.2 },
-    delay: { score: 0.9, weight: 0.13 },
+    complaint: { rawValue: 3, weight: 0.4 },
+    wait: { rawValue: 4.2, weight: 0.27 },
+    processing: { rawValue: 3.1, weight: 0.2 },
+    delay: { rawValue: 5, weight: 0.13 },
   },
   trend: {
     performance: [{ periodStart: "2026-01-01", clientsCount: 150, opsCount: 200, revenue: 5000 }],
@@ -81,7 +81,7 @@ describe("OfficeDashboardView", () => {
 
     await screen.findByText("Bureau de Poste Tunis 1");
     expect(screen.getByText("150")).toBeInTheDocument();
-    expect(screen.getByText("82,5")).toBeInTheDocument();
+    expect(screen.getByText("82,5 %")).toBeInTheDocument();
   });
 
   it("defaults to the Overview tab (stat cards + CSI), and switches to Performance/Quality of Service on click", async () => {

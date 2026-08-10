@@ -1,35 +1,62 @@
-.collapse {
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--brand-yellow);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+.card {
+  position: relative;
   height: 100%;
+  cursor: pointer;
 }
 
-.label {
-  display: block;
+.infoIcon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--text-secondary);
   font-size: 14px;
-  margin-bottom: 4px;
+  cursor: help;
 }
 
-.expandIcon {
-  color: var(--brand-navy);
-  transition: transform var(--transition-fast);
+.labelRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.breakdownRow {
+.chevron {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.tooltipList {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.delta {
   margin-top: var(--space-xs);
+  font-size: 13px;
 }
 
 .termCard {
   text-align: center;
 }
 
-.termLabel {
-  font-size: 12px;
+/* Icon above label, not side by side — a term card is narrow (2 per row
+   even inside the wider Popover), and icon+text sharing one line was the
+   first thing to break there; stacking keeps both readable regardless of
+   the container's width. */
+.termHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   color: var(--text-secondary);
   margin-bottom: 4px;
+}
+
+.termIcon {
+  font-size: 14px;
+}
+
+.termLabel {
+  font-size: 12px;
 }
 
 .termScore {

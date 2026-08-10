@@ -25,12 +25,16 @@ export interface StatCards {
   clientsPerAgent: StatCard;
 }
 
-// One CSI term's contribution — score is null when this office's period had
-// no underlying data for it (dropped, weights renormalized among the rest,
-// see metrics.service.ts's computeCsi); weight is the renormalized weight
+// One CSI term's contribution — rawValue is the term's own real-world
+// number (raw complaint/delayed-parcel count, avg wait/processing minutes),
+// never the normalized 0-1 score the formula scores on internally (see
+// metrics.service.ts's CsiTermBreakdown — a score/percentage reads as
+// ambiguous or, for complaints specifically, actively misleading). null
+// when this office's period had no underlying data for the term (dropped,
+// weights renormalized among the rest). weight is the renormalized weight
 // actually applied (0 when dropped), not the fixed 0.40/0.27/0.20/0.13.
 export interface CsiTermBreakdown {
-  score: number | null;
+  rawValue: number | null;
   weight: number;
 }
 
@@ -67,6 +71,8 @@ export interface DashboardPeriod {
   from: string;
   to: string;
   granularity: Granularity;
+  /** The equal-length immediately-preceding range every stat-card delta was computed against — see DeltaBadge. */
+  previous: { from: string; to: string };
 }
 
 export interface OfficeDashboard {
