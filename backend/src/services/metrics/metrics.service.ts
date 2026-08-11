@@ -432,6 +432,18 @@ export interface NetworkDeltas {
   revenue: StatCard;
 }
 
+export interface NetworkDeltasResult {
+  deltas: NetworkDeltas;
+  // Mirrors StatCardsResult's own previousPeriod exactly — the equal-length
+  // immediately-preceding range these deltas were computed against, exposed
+  // for the same reason (so the frontend can show what "vs previous period"
+  // concretely means instead of leaving it implicit). Not generalizing this
+  // to CSI: CSI itself stays a single-office-only concept (see below), this
+  // is only about exposing the same previousPeriod field both results
+  // already compute internally.
+  previousPeriod: { from: string; to: string };
+}
+
 // Network view's own "period-over-period deltas, network-wide-only
 // metrics" (modules.md module C) — the same Performance/volume core set
 // computeRanking sorts on, aggregated across every office (officeId: null)
@@ -440,15 +452,18 @@ export interface NetworkDeltas {
 // normalization only makes sense scored against one office at a time), and
 // module C never lists a network-wide CSI, so reusing computeStatCards here
 // would force a meaningless field rather than actually generalizing it.
-export async function computeNetworkDeltas(from: string, to: string): Promise<NetworkDeltas> {
+export async function computeNetworkDeltas(from: string, to: string): Promise<NetworkDeltasResult> {
   const previous = previousPeriod(from, to);
 
   const [current, previousAgg] = await Promise.all([aggregatePerformance(null, from, to), aggregatePerformance(null, previous.from, previous.to)]);
 
   return {
-    clientsCount: toStatCard(current.clientsCount, previousAgg.clientsCount),
-    opsCount: toStatCard(current.opsCount, previousAgg.opsCount),
-    revenue: toStatCard(current.revenue, previousAgg.revenue),
+    deltas: {
+      clientsCount: toStatCard(current.clientsCount, previousAgg.clientsCount),
+      opsCount: toStatCard(current.opsCount, previousAgg.opsCount),
+      revenue: toStatCard(current.revenue, previousAgg.revenue),
+    },
+    previousPeriod: previous,
   };
 }
 

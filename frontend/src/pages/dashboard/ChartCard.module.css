@@ -1,4 +1,9 @@
+/* Shared by TrendChart.tsx and PeakActivityChart.tsx — the common card
+   wrapper/title/empty-state look every dashboard chart uses. position:
+   relative so a caller can anchor an absolute-positioned child (e.g.
+   InfoTooltipIcon) to the card's own corner. */
 .card {
+  position: relative;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);

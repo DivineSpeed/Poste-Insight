@@ -74,7 +74,7 @@ export async function getNetworkDashboard(req: Request, res: Response): Promise<
   const query = networkDashboardQuerySchema.parse(req.query);
   const granularity = resolveGranularity(query.from, query.to, query.granularity);
 
-  const [performanceTrend, qosTrend, deltas, ranking] = await Promise.all([
+  const [performanceTrend, qosTrend, deltasResult, ranking] = await Promise.all([
     metricsService.computePerformanceSeries(null, query.from, query.to, granularity),
     metricsService.computeQosSeries(null, query.from, query.to, granularity),
     metricsService.computeNetworkDeltas(query.from, query.to),
@@ -84,9 +84,9 @@ export async function getNetworkDashboard(req: Request, res: Response): Promise<
   res.json({
     success: true,
     data: {
-      period: { from: query.from, to: query.to, granularity },
+      period: { from: query.from, to: query.to, granularity, previous: deltasResult.previousPeriod },
       trend: { performance: performanceTrend, qualityOfService: qosTrend },
-      deltas,
+      deltas: deltasResult.deltas,
       ranking,
     },
   });

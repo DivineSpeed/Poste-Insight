@@ -197,4 +197,13 @@ describe("GET /dashboard/network", () => {
 
     expect(response.body.data.ranking.map((row: { officeId: string }) => row.officeId)).toEqual(["bureau-001", "bureau-002"]);
   });
+
+  it("includes the previous period's dates alongside the current range, same as the office view", async () => {
+    await createUserInDb("admin@example.com", "ADMIN");
+    const cookie = await loginCookie("admin@example.com");
+
+    const response = await request(app).get("/dashboard/network?from=2026-01-01&to=2026-01-02").set("Cookie", cookie);
+
+    expect(response.body.data.period.previous).toEqual({ from: "2025-12-30", to: "2025-12-31" });
+  });
 });

@@ -1,0 +1,17 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-sm);
+}
+
+.sortSelect {
+  width: 220px;
+}
+
+.region {
+  color: var(--text-muted);
+}
+
+.clickableRow {
+  cursor: pointer;
+}

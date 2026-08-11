@@ -5,6 +5,7 @@ import { syncOfficesFromBiApi } from "../office/office.service";
 import {
   computeCsi,
   computeDelta,
+  computeNetworkDeltas,
   computePeakActivity,
   computePerformanceSeries,
   computeQosSeries,
@@ -294,6 +295,24 @@ describe("computeRanking", () => {
     const ranking = await computeRanking("2026-01-01", "2026-01-01");
 
     expect(ranking.map((row) => row.officeId)).toEqual(["bureau-002", "bureau-001"]);
+  });
+});
+
+describe("computeNetworkDeltas", () => {
+  it("sums performance across every office and compares against the equal-length immediately-preceding range", async () => {
+    await snapshot({ officeId: "bureau-001", periodStart: "2026-01-31", clientsCount: 50 });
+    await snapshot({ officeId: "bureau-002", periodStart: "2026-01-31", clientsCount: 50 });
+    await snapshot({ officeId: "bureau-001", periodStart: "2026-02-01", clientsCount: 80 });
+    await snapshot({ officeId: "bureau-002", periodStart: "2026-02-01", clientsCount: 80 });
+
+    const { deltas, previousPeriod } = await computeNetworkDeltas("2026-02-01", "2026-02-01");
+
+    expect(deltas.clientsCount.value).toBe(160);
+    expect(deltas.clientsCount.previousValue).toBe(100);
+    expect(deltas.clientsCount.deltaPercent).toBeCloseTo(60);
+    // Same field/shape as computeStatCards's own previousPeriod — exposed
+    // for the same reason (dashboard.controller.ts's period.previous).
+    expect(previousPeriod).toEqual({ from: "2026-01-31", to: "2026-01-31" });
   });
 });
 

@@ -191,7 +191,7 @@ export default function AnomaliesListPage() {
             pageSize: data?.pageSize ?? DEFAULT_PAGE_SIZE,
             total: data?.total ?? 0,
             showSizeChanger: false,
-            showTotal: (total, range) => t("anomalies.list.paginationTotal", { from: range[0], to: range[1], total }),
+            showTotal: (total, range) => t("common.paginationTotal", { from: range[0], to: range[1], total }),
           }}
         />
       </div>

@@ -51,8 +51,10 @@ export function PerformanceChartsGrid({ performance, granularity }: PerformanceC
 
 interface QosChartsGridProps {
   qualityOfService: QosPoint[];
-  /** Same QoS core set as `qualityOfService`, computed network-wide (officeId: null) — overlaid as a second line on each chart. */
-  networkAverage: QosPoint[];
+  /** Same QoS core set as `qualityOfService`, computed network-wide (officeId: null) — overlaid as a second line on
+   * each chart. Omitted by the network view itself: there's no meaningful "compare against" for the network's own
+   * QoS trend, since it already is the network average. */
+  networkAverage?: QosPoint[];
   granularity: Granularity;
 }
 
@@ -65,7 +67,7 @@ export function QosChartsGrid({ qualityOfService, networkAverage, granularity }:
           key={chart.key}
           title={t(chart.titleKey)}
           data={toPoints(qualityOfService, chart.key)}
-          compareData={toPoints(networkAverage, chart.key)}
+          compareData={networkAverage && toPoints(networkAverage, chart.key)}
           granularity={granularity}
           valueFormatter={chart.formatter}
         />

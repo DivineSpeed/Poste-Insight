@@ -98,3 +98,44 @@ export type GetOfficeDashboardParams = {
 export async function getOfficeDashboard(params: GetOfficeDashboardParams): Promise<OfficeDashboard> {
   return apiRequest<OfficeDashboard>(DASHBOARD_ROUTES.OFFICE, { query: params });
 }
+
+// Network view's own "period-over-period deltas, network-wide-only
+// metrics" (modules.md module C) — the same Performance/volume core set
+// RankingRow sorts on, network-wide. No CSI: modules.md/metrics.service.ts
+// deliberately never generalize CSI to a network-wide value (its cross-
+// office normalization only makes sense scored against one office at a
+// time).
+export interface NetworkDeltas {
+  clientsCount: StatCard;
+  opsCount: StatCard;
+  revenue: StatCard;
+}
+
+export type RankingSortBy = "clientsCount" | "revenue" | "opsCount";
+
+export interface RankingRow {
+  officeId: string;
+  officeName: string;
+  region: string | null;
+  clientsCount: number;
+  revenue: number;
+  opsCount: number;
+}
+
+export interface NetworkDashboard {
+  period: DashboardPeriod;
+  trend: { performance: PerformancePoint[]; qualityOfService: QosPoint[] };
+  deltas: NetworkDeltas;
+  ranking: RankingRow[];
+}
+
+export type GetNetworkDashboardParams = {
+  from: string;
+  to: string;
+  granularity?: Granularity;
+  sortBy?: RankingSortBy;
+};
+
+export async function getNetworkDashboard(params: GetNetworkDashboardParams): Promise<NetworkDashboard> {
+  return apiRequest<NetworkDashboard>(DASHBOARD_ROUTES.NETWORK, { query: params });
+}

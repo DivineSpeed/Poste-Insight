@@ -4,7 +4,7 @@ import type { CsiBreakdown, StatCard, StatCards } from "../../api/dashboard.api"
 import { currencyFormatter, minutesFormatter, numberFormatter, percentFormatter } from "../../lib/formatters";
 import { CsiStatCard } from "./CsiStatCard";
 import { DeltaBadge } from "./DeltaBadge";
-import styles from "./StatCardsRow.module.css";
+import styles from "./StatCardGrid.module.css";
 
 type NonCsiStatCards = Omit<StatCards, "csi">;
 

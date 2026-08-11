@@ -206,7 +206,7 @@ export default function UsersListPage() {
             pageSize: data?.pageSize ?? DEFAULT_PAGE_SIZE,
             total: data?.total ?? 0,
             showSizeChanger: false,
-            showTotal: (total, range) => t("users.list.paginationTotal", { from: range[0], to: range[1], total }),
+            showTotal: (total, range) => t("common.paginationTotal", { from: range[0], to: range[1], total }),
           }}
         />
       </div>

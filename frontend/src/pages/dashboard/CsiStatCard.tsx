@@ -1,8 +1,9 @@
-import { ClockCircleOutlined, InboxOutlined, InfoCircleOutlined, RightOutlined, SyncOutlined, WarningOutlined } from "@ant-design/icons";
-import { Card, Col, Popover, Row, Statistic, Tooltip, Typography } from "antd";
+import { ClockCircleOutlined, InboxOutlined, RightOutlined, SyncOutlined, WarningOutlined } from "@ant-design/icons";
+import { Card, Col, Popover, Row, Statistic, Typography } from "antd";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import type { CsiBreakdown, StatCard as StatCardType } from "../../api/dashboard.api";
+import { InfoTooltipIcon } from "../../components/InfoTooltipIcon";
 import { minutesFormatter, numberFormatter, percentFormatter } from "../../lib/formatters";
 import { DeltaBadge } from "./DeltaBadge";
 import styles from "./CsiStatCard.module.css";
@@ -93,13 +94,7 @@ export function CsiStatCard({ statCard, breakdown, previousPeriod }: CsiStatCard
   return (
     <Popover content={breakdownContent} placement="right" trigger="click" styles={{ body: { width: 380 } }}>
       <Card size="small" className={styles.card} hoverable>
-        <Tooltip title={tooltipContent}>
-          <InfoCircleOutlined
-            className={styles.infoIcon}
-            onClick={(event) => event.stopPropagation()}
-            aria-label={t("dashboard.office.csiBreakdown.tooltipAriaLabel")}
-          />
-        </Tooltip>
+        <InfoTooltipIcon tooltip={tooltipContent} ariaLabel={t("dashboard.office.csiBreakdown.tooltipAriaLabel")} />
         <Statistic
           title={
             <span className={styles.labelRow}>

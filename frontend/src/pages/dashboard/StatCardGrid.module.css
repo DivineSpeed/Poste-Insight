@@ -1,3 +1,5 @@
+/* Shared by StatCardsRow.tsx and NetworkDeltasRow.tsx — the common
+   row/card/delta look every "grid of stat cards" component uses. */
 .row {
   margin-bottom: var(--space-md);
 }

@@ -4,15 +4,6 @@
   cursor: pointer;
 }
 
-.infoIcon {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  color: var(--text-secondary);
-  font-size: 14px;
-  cursor: help;
-}
-
 .labelRow {
   display: inline-flex;
   align-items: center;

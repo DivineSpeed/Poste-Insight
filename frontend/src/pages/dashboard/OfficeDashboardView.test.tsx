@@ -52,7 +52,10 @@ const SAMPLE_DASHBOARD: OfficeDashboard = {
   networkAverageTrend: [
     { periodStart: "2026-01-01", avgWaitTimeMin: 9, avgProcessingTimeMin: 5, complaintRatePercent: 2, delayRatePercent: 9, revenuePerClient: 79 },
   ],
-  peakActivity: [],
+  peakActivity: [
+    { dayOfWeek: 1, opsCount: 200 },
+    { dayOfWeek: 3, opsCount: 350 },
+  ],
 };
 
 function renderView() {
@@ -88,9 +91,11 @@ describe("OfficeDashboardView", () => {
     renderView();
     await screen.findByText("Bureau de Poste Tunis 1");
 
-    // Overview tab's own content (stat cards, CSI card) is visible by
-    // default — no chart titles yet, those live on the other two tabs.
+    // Overview tab's own content (stat cards, CSI card, peak-activity chart)
+    // is visible by default — the Performance/Quality of Service trend
+    // charts live only on their own tabs.
     expect(screen.getByText("Indice de satisfaction (estimé)")).toBeInTheDocument();
+    expect(screen.getByText("Activité par jour de la semaine")).toBeInTheDocument();
     expect(screen.queryByText("Chiffre d'affaires par client")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Performance"));

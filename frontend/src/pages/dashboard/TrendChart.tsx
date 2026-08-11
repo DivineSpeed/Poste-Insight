@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Granularity } from "../../api/dashboard.api";
 import { formatShortDate } from "../../lib/formatDate";
 import { BRAND_COLORS, NEUTRAL_COLORS } from "../../theme/tokens";
-import styles from "./TrendChart.module.css";
+import styles from "./ChartCard.module.css";
 
 export interface TrendChartPoint {
   periodStart: string;
@@ -47,8 +47,8 @@ export function TrendChart({ title, data, granularity, compareData, valueFormatt
       trigger: "axis",
       valueFormatter: (value: unknown) => (typeof value === "number" ? valueFormatter(value) : "—"),
     },
-    legend: compareData ? { data: [title, compareLabel], bottom: 0, textStyle: { fontSize: 12 } } : undefined,
-    grid: { left: 48, right: 16, top: 40, bottom: compareData ? 36 : 12, containLabel: false },
+    legend: compareData ? { data: [title, compareLabel], bottom: 4, textStyle: { fontSize: 12 } } : undefined,
+    grid: { left: 48, right: 16, top: 40, bottom: compareData ? 52 : 12, containLabel: false },
     xAxis: { type: "category", boundaryGap: false, data: data.map((point) => formatShortDate(point.periodStart, granularity)) },
     yAxis: { type: "value", axisLabel: { formatter: (value: number) => valueFormatter(value) } },
     series: [

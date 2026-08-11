@@ -1,3 +1,6 @@
+/* Shared by OfficeDashboardView.tsx and NetworkDashboardView.tsx — the
+   common page shell (date-range/granularity header, error alert, tabs) both
+   views use identically. */
 .header {
   display: flex;
   align-items: flex-start;
