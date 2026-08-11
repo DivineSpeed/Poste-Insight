@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Granularity, RankingSortBy } from "../../api/dashboard.api";
 import { useNetworkDashboard } from "../../hooks/useDashboard";
+import { DataRefreshControl } from "./DataRefreshControl";
 import { NetworkDeltasRow } from "./NetworkDeltasRow";
 import { OfficeRankingTable } from "./OfficeRankingTable";
 import { PerformanceChartsGrid, QosChartsGrid } from "./TrendChartsSection";
@@ -76,6 +77,7 @@ export function NetworkDashboardView({ onSelectOffice }: NetworkDashboardViewPro
         {data && (
           <Tabs
             className={styles.tabs}
+            tabBarExtraContent={<DataRefreshControl />}
             items={[
               {
                 key: "overview",

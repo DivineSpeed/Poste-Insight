@@ -42,3 +42,24 @@ export function formatShortDate(value: string, granularity: "daily" | "monthly" 
 export function formatDateRange(from: string, to: string): string {
   return `${shortDayFormatter.format(new Date(from))}–${shortDayFormatter.format(new Date(to))}`;
 }
+
+// DataRefreshControl's "last refreshed Xs/Xm ago" label (US-17) — the first
+// caller needing a relative rather than absolute timestamp. Intl's own
+// RelativeTimeFormat handles French pluralization/phrasing natively
+// ("il y a 5 secondes" / "il y a 3 minutes"), no hand-rolled bucketing text.
+const relativeSecondsFormatter = new Intl.RelativeTimeFormat("fr-FR", { numeric: "auto" });
+
+export function formatRelativeTime(value: string | Date, now: Date = new Date()): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
+
+  if (Math.abs(diffSeconds) < 60) {
+    return relativeSecondsFormatter.format(diffSeconds, "second");
+  }
+  const diffMinutes = Math.round(diffSeconds / 60);
+  if (Math.abs(diffMinutes) < 60) {
+    return relativeSecondsFormatter.format(diffMinutes, "minute");
+  }
+  const diffHours = Math.round(diffMinutes / 60);
+  return relativeSecondsFormatter.format(diffHours, "hour");
+}

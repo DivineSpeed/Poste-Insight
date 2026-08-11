@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAnomalies, getKpis, getOffices } from "./client";
-import { fetchFromBiApi } from "./client.http";
+import { BiApiUnreachableError, fetchFromBiApi } from "./client.http";
 
 // mock-bi-api's generated history is anchored to "today" at generation
 // time, not a fixed calendar year — compute test ranges relative to now
@@ -28,7 +28,12 @@ describe("getOffices", () => {
 });
 
 describe("fetchFromBiApi", () => {
-  it("throws on a non-OK response", async () => {
+  it("throws a BiApiUnreachableError on a non-OK response", async () => {
+    // dataRefresh.service.ts (US-17) narrows on this specific error class
+    // to decide BI_API_UNREACHABLE vs letting an unrelated failure surface
+    // as the generic INTERNAL_ERROR instead — a plain Error wouldn't be
+    // distinguishable from that unrelated case.
+    await expect(fetchFromBiApi("/this-path-does-not-exist")).rejects.toThrow(BiApiUnreachableError);
     await expect(fetchFromBiApi("/this-path-does-not-exist")).rejects.toThrow(/failed: 404/);
   });
 });

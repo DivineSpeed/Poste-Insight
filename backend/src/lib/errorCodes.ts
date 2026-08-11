@@ -25,6 +25,9 @@ export const ERROR_CODES = {
   // Anomaly Alerts (module E)
   ANOMALY_NOT_FOUND: "ANOMALY_NOT_FOUND",
 
+  // Manual data refresh (module F, US-17)
+  BI_API_UNREACHABLE: "BI_API_UNREACHABLE",
+
   // Generic / cross-cutting
   VALIDATION_ERROR: "VALIDATION_ERROR",
   INTERNAL_ERROR: "INTERNAL_ERROR",

@@ -4,6 +4,7 @@ import type { KpiRow } from "../../clients/biApi/client.schemas";
 import { env } from "../../config/env";
 import { bulkUpsert } from "../../lib/bulkUpsert";
 import { formatDateOnly, subtractDays } from "../../lib/date";
+import { recordKpiRefreshCompleted } from "../../lib/kpiRefreshStatus";
 
 const INSERT_COLUMNS = [
   "officeId",
@@ -61,10 +62,13 @@ export async function backfillKpiHistory(): Promise<void> {
 // Recurring rolling-window refresh (module F: "each cycle re-fetches/
 // upserts a rolling recent window"). Idempotent slack for late
 // corrections/our own downtime, not a freshness requirement — see
-// config/env.ts.
+// config/env.ts. The one function both the cron tick and US-17's manual
+// trigger call, which is what makes kpiRefreshStatus.ts's timestamp
+// accurate regardless of which one fired it.
 export async function refreshKpiRollingWindow(): Promise<void> {
   const to = subtractDays(new Date(), 1);
   const from = subtractDays(to, env.KPI_ROLLING_WINDOW_DAYS - 1);
   const rows = await getKpis({ from: formatDateOnly(from), to: formatDateOnly(to), granularity: "daily" });
   await upsertKpiSnapshots(rows);
+  recordKpiRefreshCompleted();
 }

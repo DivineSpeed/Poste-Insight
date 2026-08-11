@@ -1,0 +1,57 @@
+import { BiApiUnreachableError } from "../../clients/biApi/client.http";
+import { ERROR_CODES } from "../../lib/errorCodes";
+import { AppError } from "../../lib/errors";
+import { getLastKpiRefreshCompletedAt } from "../../lib/kpiRefreshStatus";
+import { logger } from "../../lib/logger";
+import { refreshKpiRollingWindow } from "../kpi/kpi.service";
+
+export interface RefreshStatus {
+  lastCompletedAt: Date | null;
+  isRefreshing: boolean;
+}
+
+// Process-local guard against a double-fire race (module F, US-17) — the
+// frontend already self-disables the trigger button for a cooldown window
+// after any refresh (cron or manual); this is just the backend-side safety
+// net for the rare race that beats that disabled state, not the primary
+// mechanism.
+let isRefreshing = false;
+
+export function getRefreshStatus(): RefreshStatus {
+  return { lastCompletedAt: getLastKpiRefreshCompletedAt(), isRefreshing };
+}
+
+// Forces the KPI poll's next cycle to run immediately instead of waiting for
+// its cron schedule (modules.md module F: "closing the phase gap" between
+// our poll schedule and the BI/ML side's own ETL schedule). KPI-only for
+// now — /predictions has no poll job yet (Sprint 3/module D), and
+// /anomalies already polls every 2 minutes, tight enough that a manual
+// trigger adds nothing (see sprint-2/refinement.md's "Manual data refresh"
+// use case). A trigger received while one is already in flight is a no-op
+// rather than an error, matching the "safety net, not primary guard" role
+// of isRefreshing above.
+export async function triggerRefresh(): Promise<RefreshStatus> {
+  if (isRefreshing) {
+    return getRefreshStatus();
+  }
+
+  isRefreshing = true;
+  try {
+    await refreshKpiRollingWindow();
+  } catch (error) {
+    // Only a BiApiUnreachableError (clients/biApi/client.http.ts) is really
+    // about the BI/ML source being unreachable — anything else (e.g. a DB
+    // failure mid-upsert) is a genuine bug and should surface as the
+    // generic INTERNAL_ERROR the centralized errorHandler already produces
+    // for an unhandled exception, not be mislabeled as a BI/ML outage.
+    if (error instanceof BiApiUnreachableError) {
+      logger.error({ err: error }, "Manual KPI refresh failed — BI/ML API unreachable");
+      throw new AppError(502, ERROR_CODES.BI_API_UNREACHABLE, "The BI/ML data source is unreachable");
+    }
+    throw error;
+  } finally {
+    isRefreshing = false;
+  }
+
+  return getRefreshStatus();
+}

@@ -52,8 +52,8 @@ export const ON_DARK_COLORS = {
   text: "#ffffff",
   /** color-mix(in srgb, white 65%, navy 35%) — inactive nav icons/labels. */
   textMuted: "#a9b0c6",
-  hoverBg: "rgba(255, 255, 255, 0.06)",
-  activeBg: "rgba(255, 255, 255, 0.08)",
+  hoverBg: "rgba(255, 255, 255, 0.09)",
+  activeBg: "rgba(255, 255, 255, 0.14)",
 } as const;
 
 // Two tiers only — a small one for hover/row states, and one reusing

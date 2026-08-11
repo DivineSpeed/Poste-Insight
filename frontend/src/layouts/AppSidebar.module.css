@@ -2,8 +2,29 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  /* Background itself comes from antdTheme.ts's Layout.siderBg component
-     token, not a property here — see AppSidebar.tsx's comment on why. */
+  /* The base fill itself comes from antdTheme.ts's Layout.siderBg component
+     token, not a background-color here — see AppSidebar.tsx's comment on
+     why (AntD's own injected theme CSS avoids a same-color repaint race
+     this file's external stylesheet can't). Everything below is
+     background-image layers only, painted on top of that token's color
+     rather than competing with it, so none of it carries that race risk —
+     worst case a layer paints a beat late, never a wrong base color.
+     Layers, front to back: a soft brand-yellow glow anchored behind the
+     logo badge (color-mix, same derived-tint technique as the diamond
+     marker's own glow — never a hand-picked rgba for a brand color); a
+     diagonal darkening wash toward the bottom corner for real depth
+     (rgba(0,0,0,...) directly, same as SHADOWS.lg's own literal
+     black-alpha value — a shading overlay, not a brand color, so it isn't
+     derived from a token the way BRAND_COLORS/NEUTRAL_COLORS are); and,
+     furthest back, a faint repeating diamond lattice (two crossed
+     repeating-linear-gradients — the same 45deg diamond shape as the
+     signature motif, as a tiled texture rather than a single marker) —
+     a preview to compare against the glow/wash alone, on-brand rather
+     than a new decorative language, so it layers in cleanly if kept. */
+  background-image: radial-gradient(circle at 40px 32px, color-mix(in srgb, var(--brand-yellow) 16%, transparent) 0%, transparent 55%),
+    linear-gradient(160deg, transparent 0%, rgba(0, 0, 0, 0.22) 100%),
+    repeating-linear-gradient(45deg, transparent, transparent 21px, rgba(255, 255, 255, 0.04) 21px, rgba(255, 255, 255, 0.04) 22px),
+    repeating-linear-gradient(-45deg, transparent, transparent 21px, rgba(255, 255, 255, 0.04) 21px, rgba(255, 255, 255, 0.04) 22px);
 }
 
 .inner {
@@ -63,25 +84,44 @@
   flex: 1;
   overflow-y: auto;
   border-inline-end: none;
+  /* Padding here, not a gap on .inner — a flex gap would apply between
+     every child pair (also pushing .collapseToggle away from the list),
+     where this is specifically "more room right under the brand header." */
+  padding-top: var(--space-sm);
+}
+
+/* A little more breathing room per item than AntD's own default — the
+   plain, tightly-packed list read as flat/cramped rather than deliberate. */
+.menu :global(.ant-menu-item) {
+  position: relative;
+  margin-block: 2px;
+}
+
+.menu :global(.ant-menu-item .anticon) {
+  font-size: 16px;
+}
+
+.menu :global(.ant-menu-item-selected) {
+  font-weight: 600;
 }
 
 /* Signature motif: the small yellow diamond already used decoratively on
    LoginPage (echoing the logo's own three-diamond calligraphic mark),
    reused here to mark the actual current page instead of AntD's default
-   selected-item bar — see conventions.md's Design system subsection. */
-.menu :global(.ant-menu-item) {
-  position: relative;
-}
-
+   selected-item bar — see conventions.md's Design system subsection. A
+   soft glow (color-mix, same derived-tint technique as every other brand
+   tint in this app — never a second hand-picked rgba) gives it more
+   presence than the plain flat dot previously had. */
 .menu :global(.ant-menu-item-selected)::before {
   content: "";
   position: absolute;
   left: 8px;
   top: 50%;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   transform: translateY(-50%) rotate(45deg);
   background: var(--brand-yellow);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--brand-yellow) 60%, transparent);
 }
 
 .collapseToggle {

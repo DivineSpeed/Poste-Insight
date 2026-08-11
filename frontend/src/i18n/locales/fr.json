@@ -106,6 +106,11 @@
           "office": "Bureau"
         },
         "sortByPrefix": "Trier par : {{field}}"
+      },
+      "refresh": {
+        "action": "Actualiser maintenant",
+        "tooltip": "Dernière actualisation des données",
+        "never": "Aucune actualisation"
       }
     }
   },
@@ -244,6 +249,7 @@
     "OFFICE_REQUIRED": "Un bureau est requis pour ce rôle.",
     "OFFICE_NOT_FOUND": "Bureau introuvable.",
     "ANOMALY_NOT_FOUND": "Anomalie introuvable.",
+    "BI_API_UNREACHABLE": "La source de données BI/ML est actuellement inaccessible. Veuillez réessayer plus tard.",
     "VALIDATION_ERROR": "Les données saisies ne sont pas valides.",
     "INTERNAL_ERROR": "Une erreur est survenue. Veuillez réessayer."
   }

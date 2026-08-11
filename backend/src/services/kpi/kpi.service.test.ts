@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { getLastKpiRefreshCompletedAt } from "../../lib/kpiRefreshStatus";
 import { prisma } from "../../lib/prisma";
 import { resetDatabase } from "../../test/resetDatabase";
 import { syncOfficesFromBiApi } from "../office/office.service";
@@ -90,6 +91,25 @@ describe("refreshKpiRollingWindow", () => {
       const count = await prisma.kpiSnapshot.count();
       expect(count).toBeGreaterThan(0);
       expect(count).toBeLessThan(100 * 100);
+    },
+    15000,
+  );
+
+  it(
+    // dataRefresh.service.ts (US-17) reads this same timestamp regardless
+    // of whether a cron tick or the manual trigger called this function.
+    // Doesn't assert an initial null state — kpiRefreshStatus.ts's module
+    // state is process-local, not reset by resetDatabase(), so an earlier
+    // test in this same file may have already recorded one.
+    "records the completion timestamp in kpiRefreshStatus.ts",
+    async () => {
+      const before = new Date();
+
+      await refreshKpiRollingWindow();
+
+      const recordedAt = getLastKpiRefreshCompletedAt();
+      expect(recordedAt).not.toBeNull();
+      expect(recordedAt!.getTime()).toBeGreaterThanOrEqual(before.getTime());
     },
     15000,
   );

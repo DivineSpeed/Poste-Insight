@@ -8,6 +8,15 @@ import { NetworkDashboardView } from "./NetworkDashboardView";
 const { getNetworkDashboard } = vi.hoisted(() => ({ getNetworkDashboard: vi.fn() }));
 vi.mock("../../api/dashboard.api", () => ({ getNetworkDashboard }));
 
+// DataRefreshControl (US-17) lives in this view's own header — mocked here
+// the same way dashboard.api is, rather than letting its real fetch calls
+// go out unmocked; DataRefreshControl.test.tsx covers its own behavior.
+const { getRefreshStatus, triggerRefresh } = vi.hoisted(() => ({
+  getRefreshStatus: vi.fn(),
+  triggerRefresh: vi.fn(),
+}));
+vi.mock("../../api/dataRefresh.api", () => ({ getRefreshStatus, triggerRefresh }));
+
 // Same "impractical to test the real thing" reasoning as
 // OfficeDashboardView.test.tsx — several charts mount/unmount via tab
 // clicks and refetches, which reliably crashes echarts-for-react under
@@ -52,6 +61,8 @@ function renderView(onSelectOffice = vi.fn()) {
 
 beforeEach(() => {
   getNetworkDashboard.mockReset().mockResolvedValue(SAMPLE_DASHBOARD);
+  getRefreshStatus.mockReset().mockResolvedValue({ lastCompletedAt: null, isRefreshing: false });
+  triggerRefresh.mockReset();
 });
 
 describe("NetworkDashboardView", () => {
