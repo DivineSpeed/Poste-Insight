@@ -14,14 +14,16 @@ async function sendMail(to: string, subject: string, text: string): Promise<void
 }
 
 // modules.md module B: the auto-generated password is never shown in the
-// UI, only emailed — these are the two places that happens (account
-// creation, admin-triggered reset).
-export async function sendAccountCreatedEmail(to: string, fullName: string, password: string): Promise<void> {
-  const { subject, text } = accountCreatedTemplate({ fullName, email: to, password });
+// UI or emailed — these are the two places (account creation, admin-
+// triggered reset) that instead email a single-use reveal link, which the
+// recipient redeems to have a fresh password generated and shown to them
+// once (see services/passwordReveal/, controllers/passwordReveal/).
+export async function sendAccountCreatedEmail(to: string, fullName: string, revealUrl: string): Promise<void> {
+  const { subject, text } = accountCreatedTemplate({ fullName, revealUrl });
   await sendMail(to, subject, text);
 }
 
-export async function sendPasswordResetEmail(to: string, fullName: string, password: string): Promise<void> {
-  const { subject, text } = passwordResetTemplate({ fullName, password });
+export async function sendPasswordResetEmail(to: string, fullName: string, revealUrl: string): Promise<void> {
+  const { subject, text } = passwordResetTemplate({ fullName, revealUrl });
   await sendMail(to, subject, text);
 }

@@ -6,7 +6,9 @@ import { logger } from "../../lib/logger";
 import { normalizeEmail } from "../../lib/normalizeEmail";
 import { resolvePagination } from "../../lib/pagination";
 import { generatePassword, hashPassword } from "../../lib/password";
+import { buildRevealUrl } from "../../lib/passwordRevealToken";
 import { prisma } from "../../lib/prisma";
+import { issueRevealToken } from "../passwordReveal/passwordReveal.service";
 
 // Never select passwordHash/sessionVersion out to a controller response —
 // the former is a secret, the latter is an internal auth-mechanism detail
@@ -153,11 +155,16 @@ export async function createUser(input: CreateUserInput): Promise<PublicUser> {
     select: USER_PUBLIC_SELECT,
   });
 
-  // The account is durably created either way — a flaky mail server
-  // shouldn't roll back a real DB write. The Admin can always trigger
-  // "reset password" again later if the email never arrived.
+  // The generated password above is never shown or emailed — it's a real,
+  // login-capable credential from the moment the account exists (no
+  // pending/unactivated state), but nobody actually learns it until the
+  // reveal link below is redeemed, which overwrites it with a fresh one
+  // (regeneratePassword, the same mechanism resetPassword uses) and shows
+  // *that* one instead. The account is durably created either way — a
+  // flaky mail server shouldn't roll back a real DB write.
   try {
-    await sendAccountCreatedEmail(user.email, user.fullName, password);
+    const token = await issueRevealToken(user.id);
+    await sendAccountCreatedEmail(user.email, user.fullName, buildRevealUrl(token));
   } catch (error) {
     logger.error({ err: error, userId: user.id }, "Failed to send account-created email");
   }
@@ -220,20 +227,45 @@ export async function forceLogout(id: string, actingUserId: string): Promise<Pub
   });
 }
 
-export async function resetPassword(id: string): Promise<PublicUser> {
-  const user = await findUserOrThrow(id);
+// The actual generate+hash+update mechanics, shared by createUser's initial
+// (never-shown) password and by the reveal-token redemption flow
+// (controllers/passwordReveal/passwordReveal.controller.ts) — the one place
+// a password is ever actually regenerated. No email here; the caller owns
+// what happens with the plaintext.
+export async function regeneratePassword(id: string): Promise<{ user: PublicUser; password: string }> {
+  await findUserOrThrow(id);
 
   const password = generatePassword();
   const passwordHash = await hashPassword(password);
 
+  const user = await prisma.user.update({
+    where: { id },
+    data: { passwordHash },
+    select: USER_PUBLIC_SELECT,
+  });
+
+  return { user, password };
+}
+
+// The Admin-triggered "Reset password" action (Users list) — no longer
+// regenerates immediately. It emails a reveal link (same mechanism as
+// account creation); the password itself only changes once that link is
+// redeemed. passwordResetRequested is cleared here, at the Admin's own
+// trigger, not deferred to redemption — the flag tracks whether an Admin
+// has acted, and a link that later expires unused doesn't mean the Admin
+// didn't already respond.
+export async function resetPassword(id: string): Promise<PublicUser> {
+  const user = await findUserOrThrow(id);
+
   const updated = await prisma.user.update({
     where: { id },
-    data: { passwordHash, passwordResetRequested: false, passwordResetRequestedAt: null },
+    data: { passwordResetRequested: false, passwordResetRequestedAt: null },
     select: USER_PUBLIC_SELECT,
   });
 
   try {
-    await sendPasswordResetEmail(user.email, user.fullName, password);
+    const token = await issueRevealToken(id);
+    await sendPasswordResetEmail(user.email, user.fullName, buildRevealUrl(token));
   } catch (error) {
     logger.error({ err: error, userId: user.id }, "Failed to send password-reset email");
   }

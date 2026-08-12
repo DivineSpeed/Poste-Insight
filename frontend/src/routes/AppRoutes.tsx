@@ -8,6 +8,7 @@ import AnomaliesListPage from "../pages/anomalies/AnomaliesListPage";
 import DashboardPage from "../pages/DashboardPage";
 import ForecastsPage from "../pages/ForecastsPage";
 import LoginPage from "../pages/LoginPage";
+import PasswordRevealPage from "../pages/PasswordRevealPage";
 import UsersListPage from "../pages/users/UsersListPage";
 import { ROUTES } from "./paths";
 
@@ -22,6 +23,11 @@ export function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
+      {/* Public and auth-agnostic — deliberately not PublicOnlyRoute (would
+      bounce an already-logged-in Admin away before they could see/copy a
+      just-created user's password) or ProtectedRoute (the recipient has no
+      session at all). */}
+      <Route path={ROUTES.REVEAL_PASSWORD} element={<PasswordRevealPage />} />
       {/* AppShell is one nested layout route wrapped once in ProtectedRoute,
       instead of every page below repeating it — see layouts/AppShell.tsx. */}
       <Route

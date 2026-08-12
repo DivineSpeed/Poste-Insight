@@ -6,7 +6,7 @@ import type { LoginCredentials, RequestPasswordResetInput } from "../api/auth.ap
 import { ApiClientError } from "../api/http.types";
 import { requestPasswordResetSchema } from "../api/schemas/passwordReset.schema.generated";
 import { loginSchema } from "../api/schemas/auth.schema.generated";
-import logoUrl from "../assets/logo/logo.svg";
+import { AuthPageLayout } from "../layouts/AuthPageLayout";
 import { getErrorMessage } from "../lib/errorMessage";
 import { zodFieldRule } from "../lib/zodAntdRule";
 import { useLogin, useRequestPasswordReset } from "../hooks/useSession";
@@ -20,40 +20,23 @@ const { Title, Text } = Typography;
 // "click Forgot password" as an action taken directly on the login page,
 // not a separate route.
 export default function LoginPage() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "forgotPassword">("login");
 
   return (
-    <div className={styles.page}>
-      <div className={styles.brandPanel}>
-        <span className={styles.texture} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond1}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond2}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond3}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond4}`} />
-        <div className={styles.logoBadge}>
-          <img src={logoUrl} alt="La Poste Tunisienne" className={styles.brandLogo} />
-        </div>
-        <span className={styles.brandName}>{t("app.title")}</span>
-        <span className={styles.brandAccent} />
-      </div>
-      <div className={styles.formPanel}>
-        <div className={styles.formWrapper}>
-          {mode === "login" ? (
-            <LoginForm
-              onForgotPassword={() => setMode("forgotPassword")}
-              // react-router-dom's navigate() returns a Promise (view-transition
-              // support) — intentionally not awaited here, same pattern as
-              // i18n/index.ts's i18n.init() call.
-              onSuccess={() => void navigate(ROUTES.HOME)}
-            />
-          ) : (
-            <ForgotPasswordForm onBack={() => setMode("login")} />
-          )}
-        </div>
-      </div>
-    </div>
+    <AuthPageLayout>
+      {mode === "login" ? (
+        <LoginForm
+          onForgotPassword={() => setMode("forgotPassword")}
+          // react-router-dom's navigate() returns a Promise (view-transition
+          // support) — intentionally not awaited here, same pattern as
+          // i18n/index.ts's i18n.init() call.
+          onSuccess={() => void navigate(ROUTES.HOME)}
+        />
+      ) : (
+        <ForgotPasswordForm onBack={() => setMode("login")} />
+      )}
+    </AuthPageLayout>
   );
 }
 

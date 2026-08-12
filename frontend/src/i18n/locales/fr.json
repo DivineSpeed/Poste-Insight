@@ -25,6 +25,16 @@
     "logout": "Se déconnecter",
     "logoutConfirm": "Se déconnecter ? Vous devrez vous reconnecter pour continuer."
   },
+  "passwordReveal": {
+    "title": "Votre mot de passe",
+    "description": "Voici le mot de passe de {{fullName}}. Copiez-le maintenant : il ne sera plus jamais affiché.",
+    "copy": "Copier",
+    "copied": "Mot de passe copié.",
+    "copyFailed": "Impossible de copier automatiquement. Sélectionnez le champ pour copier manuellement.",
+    "regenerate": "Générer un autre mot de passe",
+    "warning": "Ce lien a déjà été utilisé et ne fonctionnera plus. Assurez-vous d'avoir copié le mot de passe avant de quitter cette page.",
+    "errorTitle": "Lien indisponible"
+  },
   "nav": {
     "dashboard": "Tableau de bord",
     "forecasts": "Prévisions",
@@ -197,7 +207,7 @@
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer définitivement cet utilisateur ? Cette action est irréversible.",
       "resetPassword": "Réinitialiser le mot de passe",
-      "resetPasswordConfirm": "Générer et envoyer un nouveau mot de passe par e-mail ?"
+      "resetPasswordConfirm": "Envoyer un lien de réinitialisation par e-mail ?"
     },
     "form": {
       "email": "Adresse e-mail",
@@ -214,7 +224,7 @@
       "saveButton": "Enregistrer",
       "cancelButton": "Annuler",
       "saveSuccess": "Modifications enregistrées.",
-      "resetPasswordSuccess": "Nouveau mot de passe généré et envoyé par e-mail.",
+      "resetPasswordSuccess": "Lien de réinitialisation envoyé par e-mail.",
       "noActivity": "Aucune activité enregistrée."
     },
     "activityLog": {
@@ -226,7 +236,7 @@
       "title": "Créer un utilisateur",
       "submit": "Créer",
       "cancel": "Annuler",
-      "success": "Utilisateur créé. Les identifiants ont été envoyés par e-mail."
+      "success": "Utilisateur créé. Un lien pour définir son mot de passe a été envoyé par e-mail."
     }
   },
   "validation": {
@@ -248,6 +258,10 @@
     "OFFICE_NOT_ALLOWED_FOR_ADMIN": "Un administrateur ne peut pas être rattaché à un bureau.",
     "OFFICE_REQUIRED": "Un bureau est requis pour ce rôle.",
     "OFFICE_NOT_FOUND": "Bureau introuvable.",
+    "PASSWORD_REVEAL_TOKEN_INVALID": "Ce lien est invalide ou a déjà été utilisé.",
+    "PASSWORD_REVEAL_TOKEN_EXPIRED": "Ce lien a expiré.",
+    "PASSWORD_REVEAL_SESSION_INVALID": "Cette session a expiré. Contactez votre administrateur pour obtenir un nouveau lien.",
+    "PASSWORD_REVEAL_SESSION_EXPIRED": "Cette session a expiré. Contactez votre administrateur pour obtenir un nouveau lien.",
     "ANOMALY_NOT_FOUND": "Anomalie introuvable.",
     "BI_API_UNREACHABLE": "La source de données BI/ML est actuellement inaccessible. Veuillez réessayer plus tard.",
     "VALIDATION_ERROR": "Les données saisies ne sont pas valides.",

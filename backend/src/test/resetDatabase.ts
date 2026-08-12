@@ -6,6 +6,6 @@ import { prisma } from "../lib/prisma";
 // enforces that for the whole test run).
 export async function resetDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE "Office", "User", "AuthActivityLog", "KpiSnapshot", "PredictionSnapshot", "Anomaly", "Notification", "AIInsight" RESTART IDENTITY CASCADE`,
+    `TRUNCATE TABLE "Office", "User", "AuthActivityLog", "KpiSnapshot", "PredictionSnapshot", "Anomaly", "Notification", "AIInsight", "PasswordRevealToken", "PasswordRevealSession" RESTART IDENTITY CASCADE`,
   );
 }

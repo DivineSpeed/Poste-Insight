@@ -1,5 +1,6 @@
 import type { UserRole } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "../../config/env";
 import { hashPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
 import { clearMailpitInbox, latestMailpitMessageTo } from "../../test/mailpit";
@@ -11,9 +12,12 @@ import {
   forceLogout,
   getUserDetail,
   listUsers,
+  regeneratePassword,
   resetPassword,
   setActive,
 } from "./user.service";
+
+const REVEAL_URL_PREFIX = `${env.CORS_ORIGIN}/reveal-password?token=`;
 
 async function createTestOffice(id = "office-1") {
   return prisma.office.create({ data: { id, name: "Bureau Test", region: "Tunis" } });
@@ -89,14 +93,19 @@ describe("listUsers", () => {
 });
 
 describe("createUser", () => {
-  it("creates an Admin with no office and emails the generated password", async () => {
+  it("creates an Admin with no office, storing a real password hash but only ever emailing a reveal link", async () => {
     const user = await createUser({ email: "New.Admin@Example.com", fullName: "New Admin", role: "ADMIN" });
 
     expect(user.email).toBe("new.admin@example.com");
     expect(user.officeId).toBeNull();
 
+    const raw = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(raw.passwordHash).toEqual(expect.any(String));
+
     const message = await latestMailpitMessageTo("new.admin@example.com");
     expect(message.Subject).toBe("Votre compte Poste Insight a été créé");
+    expect(message.Text).toContain(REVEAL_URL_PREFIX);
+    expect(message.Text).not.toContain(raw.passwordHash);
   });
 
   it("creates an office manager assigned to a real office", async () => {
@@ -317,7 +326,7 @@ describe("forceLogout", () => {
 });
 
 describe("resetPassword", () => {
-  it("changes the password hash, clears passwordResetRequested, and emails the new password", async () => {
+  it("clears passwordResetRequested and emails a reveal link, without regenerating the password yet", async () => {
     const user = await createTestUser({ email: "reset@example.com", fullName: "Reset Me" });
     await prisma.user.update({
       where: { id: user.id },
@@ -329,11 +338,44 @@ describe("resetPassword", () => {
     expect(updated.passwordResetRequested).toBe(false);
     expect(updated.passwordResetRequestedAt).toBeNull();
 
+    // The password itself only changes once the emailed link is redeemed
+    // (regeneratePassword, via passwordReveal.controller.ts) — triggering
+    // the reset just clears the flag and sends the link.
     const raw = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(raw.passwordHash).not.toBe(user.passwordHash);
+    expect(raw.passwordHash).toBe(user.passwordHash);
 
     const message = await latestMailpitMessageTo("reset@example.com");
     expect(message.Subject).toBe("Votre mot de passe Poste Insight a été réinitialisé");
+    expect(message.Text).toContain(REVEAL_URL_PREFIX);
+  });
+
+  it("invalidates a still-outstanding reveal token from a prior trigger", async () => {
+    const user = await createTestUser({ email: "double-reset@example.com" });
+
+    await resetPassword(user.id);
+    const firstTokenCount = await prisma.passwordRevealToken.count({ where: { userId: user.id, usedAt: null } });
+    await resetPassword(user.id);
+    const secondTokenCount = await prisma.passwordRevealToken.count({ where: { userId: user.id, usedAt: null } });
+
+    expect(firstTokenCount).toBe(1);
+    expect(secondTokenCount).toBe(1);
+  });
+});
+
+describe("regeneratePassword", () => {
+  it("generates a fresh password hash and returns the plaintext", async () => {
+    const user = await createTestUser({ email: "regen@example.com" });
+
+    const { user: updated, password } = await regeneratePassword(user.id);
+
+    expect(updated.id).toBe(user.id);
+    expect(password).toEqual(expect.any(String));
+    const raw = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(raw.passwordHash).not.toBe(user.passwordHash);
+  });
+
+  it("throws for a non-existent user", async () => {
+    await expect(regeneratePassword("no-such-id")).rejects.toMatchObject({ statusCode: 404 });
   });
 });
 

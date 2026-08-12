@@ -45,8 +45,10 @@ model User {
   passwordResetRequested   Boolean   @default(false)
   passwordResetRequestedAt DateTime?
 
-  office        Office?        @relation(fields: [officeId], references: [id])
-  notifications Notification[]
+  office                Office?                @relation(fields: [officeId], references: [id])
+  notifications         Notification[]
+  passwordRevealTokens  PasswordRevealToken[]
+  passwordRevealSession PasswordRevealSession?
 
   @@index([role])
   @@index([isActive])
@@ -186,6 +188,48 @@ model Notification {
 enum NotificationSourceType {
   ANOMALY
   PASSWORD_RESET
+}
+
+// --- Password reveal tokens (module B) --------------------------------------
+
+// A single-use, expiring, hashed-at-rest token backing the "email a link,
+// not a plaintext password" delivery mechanism (both account creation and
+// an Admin-triggered reset use this — see modules.md module B). tokenHash
+// is SHA-256, not Argon2id: the plaintext token is a 256-bit random value
+// with no guessable keyspace to defend against, unlike a human password,
+// so a fast hash + exact indexed lookup is the sufficient, standard
+// pattern (lib/passwordRevealToken.ts). Real FK + cascade, not the
+// polymorphic pattern Notification.sourceId uses — this is a transient
+// credential-delivery artifact, not an audit record, so it has no reason
+// to outlive its user (conventions.md's Data integrity table).
+model PasswordRevealToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// A short-lived grant issued once a PasswordRevealToken above is redeemed —
+// lets the reveal page call /password-reveal/regenerate more than once (a
+// pure UX convenience: try again until you're happy with the generated
+// password) without making the emailed *link* itself reusable. No usedAt:
+// unlike PasswordRevealToken this is valid for repeated use until it
+// expires, by design — @@unique([userId]) means issuing a new one (a fresh
+// redeem) always replaces any still-outstanding one via upsert.
+model PasswordRevealSession {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  sessionHash String   @unique
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // --- AI Insights (module I) -------------------------------------------------

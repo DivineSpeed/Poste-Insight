@@ -59,6 +59,16 @@ const envSchema = z.object({
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number(),
   SMTP_FROM: z.string().min(1),
+  // How long a password-reveal link (account creation or an Admin-triggered
+  // reset — both share one mechanism, see lib/passwordRevealToken.ts) stays
+  // redeemable. One shared value for both cases, not two, since the redeem
+  // mechanism itself is identical either way.
+  PASSWORD_REVEAL_TOKEN_TTL_MINUTES: z.coerce.number().default(1440),
+  // How long the reveal page's own "Regenerate" button stays usable after
+  // the link above is redeemed (lib/passwordRevealSession.ts) — much
+  // shorter than the link's own TTL, since it only needs to cover one
+  // active visit to the page, not "hasn't opened the email yet."
+  PASSWORD_REVEAL_SESSION_TTL_MINUTES: z.coerce.number().default(10),
   ADMIN_EMAIL: z.string().email(),
   ADMIN_PASSWORD: z.string().min(1),
 });
