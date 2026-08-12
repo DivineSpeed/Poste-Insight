@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { env } from "../../config/env";
+import { LOGO_CID, LOGO_PATH } from "./client.constants";
 import { accountCreatedTemplate, passwordResetTemplate } from "./client.templates";
 
 // Cached the same way lib/prisma.ts caches its client — one transporter for
@@ -9,8 +10,17 @@ const transporter = nodemailer.createTransport({
   port: env.SMTP_PORT,
 });
 
-async function sendMail(to: string, subject: string, text: string): Promise<void> {
-  await transporter.sendMail({ from: env.SMTP_FROM, to, subject, text });
+// Every HTML email uses the same branded shell (client.templates.ts), which
+// always references the logo via cid:LOGO_CID — so the attachment is always
+// included whenever html is present, not decided per call site.
+async function sendMail(to: string, subject: string, text: string, html?: string): Promise<void> {
+  await transporter.sendMail({
+    from: env.SMTP_FROM,
+    to,
+    subject,
+    text,
+    ...(html ? { html, attachments: [{ filename: "logo.png", path: LOGO_PATH, cid: LOGO_CID }] } : {}),
+  });
 }
 
 // modules.md module B: the auto-generated password is never shown in the
@@ -19,11 +29,11 @@ async function sendMail(to: string, subject: string, text: string): Promise<void
 // recipient redeems to have a fresh password generated and shown to them
 // once (see services/passwordReveal/, controllers/passwordReveal/).
 export async function sendAccountCreatedEmail(to: string, fullName: string, revealUrl: string): Promise<void> {
-  const { subject, text } = accountCreatedTemplate({ fullName, revealUrl });
-  await sendMail(to, subject, text);
+  const { subject, text, html } = accountCreatedTemplate({ fullName, revealUrl });
+  await sendMail(to, subject, text, html);
 }
 
 export async function sendPasswordResetEmail(to: string, fullName: string, revealUrl: string): Promise<void> {
-  const { subject, text } = passwordResetTemplate({ fullName, revealUrl });
-  await sendMail(to, subject, text);
+  const { subject, text, html } = passwordResetTemplate({ fullName, revealUrl });
+  await sendMail(to, subject, text, html);
 }

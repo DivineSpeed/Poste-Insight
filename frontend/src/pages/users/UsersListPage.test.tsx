@@ -109,7 +109,7 @@ describe("UsersListPage", () => {
     await waitFor(() => expect(getUserDetail).toHaveBeenCalledWith("u1"));
   });
 
-  it("deactivates a user after confirming the status switch", async () => {
+  it("deactivates a user after confirming the status switch, showing a success toast", async () => {
     renderUsersListPage();
     await screen.findByText("Jane Doe");
     const user = userEvent.setup();
@@ -120,9 +120,39 @@ describe("UsersListPage", () => {
     await waitFor(() => {
       expect(setUserActive).toHaveBeenCalledWith("u1", { isActive: false });
     });
+    expect(await screen.findByText("Utilisateur désactivé.")).toBeInTheDocument();
   });
 
-  it("deletes a user after confirming the row action", async () => {
+  it("reactivates a user after confirming the status switch, showing a success toast", async () => {
+    listUsers.mockResolvedValue({ users: [{ ...SAMPLE_USER, isActive: false }], total: 1, page: 1, pageSize: 20 });
+    renderUsersListPage();
+    await screen.findByText("Jane Doe");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("switch", { name: "Réactiver" }));
+    await user.click(await screen.findByRole("button", { name: "OK" }));
+
+    await waitFor(() => {
+      expect(setUserActive).toHaveBeenCalledWith("u1", { isActive: true });
+    });
+    expect(await screen.findByText("Utilisateur réactivé.")).toBeInTheDocument();
+  });
+
+  it("force-logs-out a user after confirming the row action, showing a success toast", async () => {
+    renderUsersListPage();
+    await screen.findByText("Jane Doe");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Déconnexion forcée" }));
+    await user.click(await screen.findByRole("button", { name: "OK" }));
+
+    await waitFor(() => {
+      expect(forceLogoutUser).toHaveBeenCalledWith("u1");
+    });
+    expect(await screen.findByText("Session de l'utilisateur terminée.")).toBeInTheDocument();
+  });
+
+  it("deletes a user after confirming the row action, showing a success toast", async () => {
     renderUsersListPage();
     await screen.findByText("Jane Doe");
     const user = userEvent.setup();
@@ -133,6 +163,7 @@ describe("UsersListPage", () => {
     await waitFor(() => {
       expect(deleteUser).toHaveBeenCalledWith("u1");
     });
+    expect(await screen.findByText("Utilisateur supprimé.")).toBeInTheDocument();
   });
 
   it("opens the create-user modal when the create button is clicked", async () => {

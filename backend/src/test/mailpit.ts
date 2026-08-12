@@ -13,6 +13,7 @@ interface MailpitMessageSummary {
 export interface MailpitMessageDetail {
   Subject: string;
   Text: string;
+  HTML: string;
 }
 
 export async function clearMailpitInbox(): Promise<void> {

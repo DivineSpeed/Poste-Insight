@@ -1,5 +1,5 @@
-import { CopyOutlined } from "@ant-design/icons";
-import { Alert, App as AntdApp, Button, Input, Spin, Typography } from "antd";
+import { CopyOutlined, RedoOutlined } from "@ant-design/icons";
+import { Alert, App as AntdApp, Button, Input, Space, Spin, Tooltip, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -98,6 +98,9 @@ function RevealErrorState({ message }: { message: string }) {
         {t("passwordReveal.errorTitle")}
       </Title>
       <Alert type="error" showIcon message={message} />
+      <Link to={ROUTES.LOGIN} className={styles.linkButton}>
+        {t("auth.login.backToLogin")}
+      </Link>
     </>
   );
 }
@@ -131,26 +134,26 @@ function RevealedPassword({ reveal }: { reveal: RedeemedPasswordReveal }) {
       </Title>
       <Text type="secondary">{t("passwordReveal.description", { fullName: reveal.fullName })}</Text>
 
-      <div className={styles.passwordRow}>
+      <Space.Compact className={styles.passwordRow}>
         <Input
           readOnly
           value={password}
           className={styles.passwordInput}
           onFocus={(event) => event.target.select()}
         />
-        <Button icon={<CopyOutlined />} onClick={handleCopy}>
-          {t("passwordReveal.copy")}
-        </Button>
-      </div>
-
-      <Button
-        onClick={handleRegenerate}
-        loading={regenerateMutation.isPending}
-        disabled={regenerateMutation.isError}
-        className={styles.regenerateButton}
-      >
-        {t("passwordReveal.regenerate")}
-      </Button>
+        <Tooltip title={t("passwordReveal.copy")}>
+          <Button icon={<CopyOutlined />} onClick={handleCopy} aria-label={t("passwordReveal.copy")} />
+        </Tooltip>
+        <Tooltip title={t("passwordReveal.regenerate")}>
+          <Button
+            icon={<RedoOutlined />}
+            onClick={handleRegenerate}
+            loading={regenerateMutation.isPending}
+            disabled={regenerateMutation.isError}
+            aria-label={t("passwordReveal.regenerate")}
+          />
+        </Tooltip>
+      </Space.Compact>
 
       {regenerateMutation.isError && (
         <Alert
@@ -165,9 +168,7 @@ function RevealedPassword({ reveal }: { reveal: RedeemedPasswordReveal }) {
         />
       )}
 
-      <Text type="secondary" className={styles.warning}>
-        {t("passwordReveal.warning")}
-      </Text>
+      <Alert type="warning" showIcon className={styles.warning} message={t("passwordReveal.warning")} />
 
       <Link to={ROUTES.LOGIN} className={styles.linkButton}>
         {t("auth.login.backToLogin")}

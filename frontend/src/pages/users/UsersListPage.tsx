@@ -1,5 +1,5 @@
 import { DeleteOutlined, EyeOutlined, LogoutOutlined } from "@ant-design/icons";
-import { Button, Input, Select, Space, Switch, Table } from "antd";
+import { App as AntdApp, Button, Input, Select, Space, Switch, Table } from "antd";
 import type { TableProps } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,6 +30,7 @@ type ActiveFilterValue = "true" | "false";
 // delete directly. Create opens CreateUserModal, also local state.
 export default function UsersListPage() {
   const { t } = useTranslation();
+  const { message } = AntdApp.useApp();
   const { user: currentUser } = useAuth();
   const onMutationError = useMutationErrorToast();
 
@@ -102,7 +103,14 @@ export default function UsersListPage() {
               disabled={isSelf}
               confirmTitle={t(isActive ? "users.actions.deactivateConfirm" : "users.actions.reactivateConfirm")}
               onConfirm={() =>
-                setActiveMutation.mutate({ id: record.id, input: { isActive: !isActive } }, { onError: onMutationError })
+                setActiveMutation.mutate(
+                  { id: record.id, input: { isActive: !isActive } },
+                  {
+                    onSuccess: () =>
+                      void message.success(t(isActive ? "users.actions.deactivateSuccess" : "users.actions.reactivateSuccess")),
+                    onError: onMutationError,
+                  },
+                )
               }
             >
               <Switch
@@ -135,7 +143,12 @@ export default function UsersListPage() {
               icon={<LogoutOutlined />}
               disabled={isSelf}
               confirmTitle={t("users.actions.forceLogoutConfirm")}
-              onConfirm={() => forceLogoutMutation.mutate(record.id, { onError: onMutationError })}
+              onConfirm={() =>
+                forceLogoutMutation.mutate(record.id, {
+                  onSuccess: () => void message.success(t("users.actions.forceLogoutSuccess")),
+                  onError: onMutationError,
+                })
+              }
             />
             <ConfirmAction
               tooltip={t("users.actions.delete")}
@@ -143,7 +156,12 @@ export default function UsersListPage() {
               danger
               disabled={isSelf}
               confirmTitle={t("users.actions.deleteConfirm")}
-              onConfirm={() => deleteMutation.mutate(record.id, { onError: onMutationError })}
+              onConfirm={() =>
+                deleteMutation.mutate(record.id, {
+                  onSuccess: () => void message.success(t("users.actions.deleteSuccess")),
+                  onError: onMutationError,
+                })
+              }
             />
           </Space>
         );

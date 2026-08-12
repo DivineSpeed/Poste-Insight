@@ -64,11 +64,12 @@ beforeEach(() => {
 });
 
 describe("PasswordRevealPage", () => {
-  it("shows an error state immediately when the URL has no token — no redeem call made", () => {
+  it("shows an error state immediately when the URL has no token, with a way back to login — no redeem call made", () => {
     renderPage("/reveal-password");
 
     expect(screen.getByText("Lien indisponible")).toBeInTheDocument();
     expect(screen.getByText("Ce lien est invalide ou a déjà été utilisé.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Retour à la connexion" })).toHaveAttribute("href", "/login");
     expect(redeemPasswordRevealToken).not.toHaveBeenCalled();
   });
 
@@ -97,10 +98,10 @@ describe("PasswordRevealPage", () => {
     await screen.findByDisplayValue("first-Password-123");
     const user = setupUserEventWithClipboardStub();
 
-    // Icon+text AntD buttons compute their accessible name by concatenating
-    // the icon's own aria-label with the visible text ("copy Copier") —
-    // conventions.md's Testing section — so an exact-string match fails.
-    await user.click(screen.getByRole("button", { name: /copier/i }));
+    // Icon-only now (Phase 2 styling pass) — an explicit aria-label is the
+    // button's whole accessible name, so an exact match works, unlike the
+    // icon+text concatenation case conventions.md's Testing section covers.
+    await user.click(screen.getByRole("button", { name: "Copier" }));
 
     expect(clipboardWriteText).toHaveBeenCalledWith("first-Password-123");
   });
