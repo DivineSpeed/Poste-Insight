@@ -9,9 +9,10 @@
 // `double precision` in the SQL itself so $queryRaw returns real JS
 // numbers, not the numeric-as-string surprise decimal.js's toJSON()
 // already burned this codebase on once (see anomaly.controller.ts).
-import { Prisma } from "@prisma/client";
+import { Prisma, PredictionGranularity, PredictionMetric } from "@prisma/client";
+import { env } from "../../config/env";
 import { prisma } from "../../lib/prisma";
-import { formatDateOnly, subtractDays } from "../../lib/date";
+import { addDays, formatDateOnly, subtractDays } from "../../lib/date";
 
 export type Granularity = "daily" | "monthly" | "yearly";
 
@@ -101,6 +102,15 @@ export async function computeQosSeries(
     ORDER BY 1
   `;
 }
+
+// A fixed, closed set of column identifiers, same reasoning
+// RANKING_SORT_COLUMNS documents further down — never derived from request
+// input, safe to interpolate into raw SQL.
+const KPI_METRIC_COLUMNS: Record<PredictionMetric, Prisma.Sql> = {
+  [PredictionMetric.CLIENTS_COUNT]: Prisma.raw(`"clientsCount"`),
+  [PredictionMetric.REVENUE]: Prisma.raw(`"revenue"`),
+  [PredictionMetric.OPS_COUNT]: Prisma.raw(`"opsCount"`),
+};
 
 // H's generic period-over-period delta (class.md: MetricsService.computeDelta).
 // null whenever a meaningful percent change can't be computed — no prior
@@ -535,4 +545,118 @@ export async function computeRanking(from: string, to: string, sortBy: RankingSo
     GROUP BY k."officeId", o."name", o."region"
     ORDER BY ${RANKING_SORT_COLUMNS[sortBy]} DESC
   `;
+}
+
+// --- Predicted change/decline signal -----------------------------------------
+
+export interface PredictedChangeSignal {
+  predictedValue: number | null;
+  baselineValue: number | null;
+  changePercent: number | null;
+}
+
+// H's predicted-change/decline signal (modules.md), generalized to all three
+// predicted metrics — feeds D's per-tab stat cards. officeId: null
+// aggregates across every office, same convention every other function in
+// this file already uses.
+//
+// A rolling PREDICTION_DAILY_WINDOW_DAYS window on both sides, not a
+// calendar-month comparison — deliberately revised after live testing
+// showed calendar months bias the result: comparing raw sums across
+// months of different lengths (e.g. a 31-day baseline vs a 30-day
+// forecast month) is a built-in few-percent skew that has nothing to do
+// with any real trend, and it affects every office identically regardless
+// of archetype. A fixed-length window on both sides has no such asymmetry
+// by construction, whichever calendar days it happens to land on.
+// predictedValue sums every stored DAILY PredictionSnapshot row (no date
+// filter needed — the DAILY grain already *is* exactly the next
+// PREDICTION_DAILY_WINDOW_DAYS days, by prediction.service.ts's own
+// contract) — safe to sum even though summing a *confidence band* wouldn't
+// be (linearity of expectation covers a plain point value regardless of
+// day-to-day correlation, the same reasoning mock-bi-api's own
+// aggregatePredictionRows.ts documents for its predicted_value field).
+// baselineValue reuses previousPeriod() — the exact same "equal-length
+// immediately-preceding range" helper the stat-card deltas already use,
+// just pointed at the forecast's own window instead of an arbitrary
+// dashboard date range.
+export async function computePredictedChangeSignal(officeId: string | null, metric: PredictionMetric): Promise<PredictedChangeSignal> {
+  const today = new Date();
+  const forecastWindow = { from: formatDateOnly(today), to: formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1)) };
+  const baselineWindow = previousPeriod(forecastWindow.from, forecastWindow.to);
+
+  const [predictedRow] = await prisma.$queryRaw<{ predictedValue: number | null }[]>`
+    SELECT SUM("predictedValue")::double precision AS "predictedValue"
+    FROM "PredictionSnapshot"
+    WHERE "granularity" = ${PredictionGranularity.DAILY}::"PredictionGranularity"
+      AND "metric" = ${metric}::"PredictionMetric"
+    ${officeFilter(officeId)}
+  `;
+
+  const [baselineRow] = await prisma.$queryRaw<{ baselineValue: number | null }[]>`
+    SELECT SUM(${KPI_METRIC_COLUMNS[metric]})::double precision AS "baselineValue"
+    FROM "KpiSnapshot"
+    WHERE "periodStart" >= ${baselineWindow.from}::date AND "periodStart" <= ${baselineWindow.to}::date
+    ${officeFilter(officeId)}
+  `;
+
+  const predictedValue = predictedRow?.predictedValue ?? null;
+  const baselineValue = baselineRow?.baselineValue ?? null;
+
+  return { predictedValue, baselineValue, changePercent: computeDelta(predictedValue, baselineValue) };
+}
+
+export interface PredictedChangeRankingRow {
+  officeId: string;
+  officeName: string;
+  region: string | null;
+  predictedValue: number;
+  baselineValue: number | null;
+  changePercent: number | null;
+}
+
+// Same predicted-change signal as computePredictedChangeSignal above, but
+// broken out per office instead of aggregated across the network — feeds
+// the network forecast view's leaderboard (module D, Phase 3C: top
+// predicted-growth / top predicted-decline offices). Same rolling-window
+// definition, same two queries, just GROUP BY officeId instead of an
+// officeFilter — every office in one round trip rather than N calls to
+// computePredictedChangeSignal. Sorted by changePercent descending (nulls
+// — no baseline data for that office — sort last); the caller reads from
+// either end for "top growth" vs "top decline."
+export async function computePredictedChangeRanking(metric: PredictionMetric): Promise<PredictedChangeRankingRow[]> {
+  const today = new Date();
+  const forecastWindow = { from: formatDateOnly(today), to: formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1)) };
+  const baselineWindow = previousPeriod(forecastWindow.from, forecastWindow.to);
+
+  const [predictedRows, baselineRows] = await Promise.all([
+    prisma.$queryRaw<{ officeId: string; officeName: string; region: string | null; predictedValue: number }[]>`
+      SELECT p."officeId" AS "officeId", o."name" AS "officeName", o."region" AS "region", SUM(p."predictedValue")::double precision AS "predictedValue"
+      FROM "PredictionSnapshot" p
+      JOIN "Office" o ON o."id" = p."officeId"
+      WHERE p."granularity" = ${PredictionGranularity.DAILY}::"PredictionGranularity" AND p."metric" = ${metric}::"PredictionMetric"
+      GROUP BY p."officeId", o."name", o."region"
+    `,
+    prisma.$queryRaw<{ officeId: string; baselineValue: number }[]>`
+      SELECT k."officeId" AS "officeId", SUM(${KPI_METRIC_COLUMNS[metric]})::double precision AS "baselineValue"
+      FROM "KpiSnapshot" k
+      WHERE k."periodStart" >= ${baselineWindow.from}::date AND k."periodStart" <= ${baselineWindow.to}::date
+      GROUP BY k."officeId"
+    `,
+  ]);
+
+  const baselineByOffice = new Map(baselineRows.map((row) => [row.officeId, row.baselineValue]));
+
+  return predictedRows
+    .map((row) => {
+      const baselineValue = baselineByOffice.get(row.officeId) ?? null;
+      return {
+        officeId: row.officeId,
+        officeName: row.officeName,
+        region: row.region,
+        predictedValue: row.predictedValue,
+        baselineValue,
+        changePercent: computeDelta(row.predictedValue, baselineValue),
+      };
+    })
+    .sort((a, b) => (b.changePercent ?? -Infinity) - (a.changePercent ?? -Infinity));
 }

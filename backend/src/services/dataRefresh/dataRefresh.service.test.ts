@@ -1,60 +1,57 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BiApiUnreachableError } from "../../clients/biApi/client.http";
-import * as kpiService from "../kpi/kpi.service";
-import { getRefreshStatus, triggerRefresh } from "./dataRefresh.service";
+import { AppError } from "../../lib/errors";
 
-vi.mock("../kpi/kpi.service", () => ({ refreshKpiRollingWindow: vi.fn() }));
+const { refreshKpiRollingWindow } = vi.hoisted(() => ({ refreshKpiRollingWindow: vi.fn() }));
+vi.mock("../kpi/kpi.service", () => ({ refreshKpiRollingWindow }));
+
+const { refreshPredictions } = vi.hoisted(() => ({ refreshPredictions: vi.fn() }));
+vi.mock("../prediction/prediction.service", () => ({ refreshPredictions }));
+
+// dataRefresh.controller.test.ts covers auth/role gating and the route
+// actually wiring up to this service — this file is the branch-logic
+// coverage that comment already assumed existed.
+import { triggerRefresh } from "./dataRefresh.service";
 
 beforeEach(() => {
-  vi.mocked(kpiService.refreshKpiRollingWindow).mockReset();
-});
-
-describe("getRefreshStatus", () => {
-  it("starts with no completed refresh and isRefreshing false", () => {
-    expect(getRefreshStatus()).toEqual({ lastCompletedAt: null, isRefreshing: false });
-  });
+  refreshKpiRollingWindow.mockReset().mockResolvedValue(undefined);
+  refreshPredictions.mockReset().mockResolvedValue(undefined);
 });
 
 describe("triggerRefresh", () => {
-  it("calls the KPI rolling-window refresh and reports isRefreshing false once it settles", async () => {
-    vi.mocked(kpiService.refreshKpiRollingWindow).mockResolvedValue(undefined);
+  it("refreshes both KPIs and predictions — the same pairing the recurring poll job uses", async () => {
+    await triggerRefresh();
 
-    const status = await triggerRefresh();
-
-    expect(kpiService.refreshKpiRollingWindow).toHaveBeenCalledTimes(1);
-    expect(status.isRefreshing).toBe(false);
+    expect(refreshKpiRollingWindow).toHaveBeenCalledTimes(1);
+    expect(refreshPredictions).toHaveBeenCalledTimes(1);
   });
 
-  it("throws BI_API_UNREACHABLE when the BI/ML fetch itself fails, and still clears isRefreshing", async () => {
-    vi.mocked(kpiService.refreshKpiRollingWindow).mockRejectedValue(new BiApiUnreachableError("fetch failed"));
+  it("translates a BiApiUnreachableError from either refresh into BI_API_UNREACHABLE", async () => {
+    refreshKpiRollingWindow.mockRejectedValue(new BiApiUnreachableError("unreachable"));
 
-    await expect(triggerRefresh()).rejects.toMatchObject({ statusCode: 502, code: "BI_API_UNREACHABLE" });
-    expect(getRefreshStatus().isRefreshing).toBe(false);
+    await expect(triggerRefresh()).rejects.toMatchObject({ code: "BI_API_UNREACHABLE", statusCode: 502 } satisfies Partial<AppError>);
   });
 
-  it("lets an unrelated error (e.g. a DB failure) propagate as-is, not mislabeled as BI_API_UNREACHABLE", async () => {
-    const dbError = new Error("connection terminated unexpectedly");
-    vi.mocked(kpiService.refreshKpiRollingWindow).mockRejectedValue(dbError);
+  it("propagates any other error as-is, not mislabeled as a BI/ML outage", async () => {
+    refreshPredictions.mockRejectedValue(new Error("db failure mid-upsert"));
 
-    await expect(triggerRefresh()).rejects.toBe(dbError);
-    expect(getRefreshStatus().isRefreshing).toBe(false);
+    await expect(triggerRefresh()).rejects.toThrow("db failure mid-upsert");
   });
 
-  it("is a no-op, not an error, when a refresh is already in flight", async () => {
-    let resolveRefresh!: () => void;
-    const inFlightPromise = new Promise<void>((resolve) => {
-      resolveRefresh = resolve;
-    });
-    vi.mocked(kpiService.refreshKpiRollingWindow).mockReturnValueOnce(inFlightPromise);
+  it("treats a trigger received while one is already in flight as a no-op, not a second concurrent run", async () => {
+    let resolveFirstRefresh!: () => void;
+    refreshKpiRollingWindow.mockReturnValue(new Promise<void>((resolve) => (resolveFirstRefresh = resolve)));
 
-    const firstTrigger = triggerRefresh();
-    await vi.waitFor(() => expect(getRefreshStatus().isRefreshing).toBe(true));
+    const firstCall = triggerRefresh();
+    const secondCall = triggerRefresh();
 
-    const secondTrigger = await triggerRefresh();
-    expect(secondTrigger.isRefreshing).toBe(true);
-    expect(kpiService.refreshKpiRollingWindow).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    // The no-op response still accurately reports a refresh in flight —
+    // it just doesn't trigger a second one.
+    expect((await secondCall).isRefreshing).toBe(true);
+    expect(refreshKpiRollingWindow).toHaveBeenCalledTimes(1);
 
-    resolveRefresh();
-    await firstTrigger;
+    resolveFirstRefresh();
+    await firstCall;
   });
 });

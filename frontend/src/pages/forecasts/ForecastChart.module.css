@@ -1,0 +1,9 @@
+/* Mirrors CsiStatCard.module.css's/PeakActivityChart.module.css's own
+   .tooltipList rule — same icon-led list treatment for an info-tooltip's
+   content, a third real caller of the same 2-line spacing, not worth
+   promoting into InfoTooltipIcon itself since the list markup remains each
+   caller's own content. */
+.tooltipList {
+  margin: 4px 0;
+  padding-left: 18px;
+}

@@ -1,0 +1,13 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-sm);
+}
+
+.region {
+  color: var(--text-muted);
+}
+
+.clickableRow {
+  cursor: pointer;
+}

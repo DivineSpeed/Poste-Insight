@@ -108,7 +108,7 @@ describe("upsertPredictionSnapshots", () => {
 
 describe("refreshPredictions", () => {
   it(
-    "populates both daily (near-term) and monthly (remainder) rows, each within its own window — never derived from the other",
+    "populates daily (near-term) and monthly (whole-horizon) rows that deliberately overlap near-term, never derived from each other",
     async () => {
       await refreshPredictions();
 
@@ -122,18 +122,20 @@ describe("refreshPredictions", () => {
       today.setUTCHours(0, 0, 0, 0);
       const dailyWindowEnd = new Date(today);
       dailyWindowEnd.setUTCDate(dailyWindowEnd.getUTCDate() + env.PREDICTION_DAILY_WINDOW_DAYS);
+      const currentMonthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
 
       for (const row of dailyRows) {
         expect(row.periodStart.getTime()).toBeGreaterThanOrEqual(today.getTime());
         expect(row.periodStart.getTime()).toBeLessThan(dailyWindowEnd.getTime());
       }
-      // A monthly bucket's own period_start (the 1st of its month) can sit
-      // slightly before the daily window's end boundary — only the bucket's
-      // *data* is confined to the far window, not necessarily its label.
-      const oneMonthOfSlackMs = 31 * 24 * 60 * 60 * 1000;
+      // Monthly rows start from the current month, not from where the daily
+      // window ends — the near-term month(s) deliberately overlap the daily
+      // rows above (module H's predicted-change signal reads this monthly
+      // row directly instead of summing daily rows).
       for (const row of monthlyRows) {
-        expect(row.periodStart.getTime()).toBeGreaterThanOrEqual(dailyWindowEnd.getTime() - oneMonthOfSlackMs);
+        expect(row.periodStart.getTime()).toBeGreaterThanOrEqual(currentMonthStart.getTime());
       }
+      expect(monthlyRows.some((row) => row.periodStart.getTime() === currentMonthStart.getTime())).toBe(true);
     },
     30000,
   );

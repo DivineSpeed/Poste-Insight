@@ -124,6 +124,39 @@
       }
     }
   },
+  "forecasts": {
+    "loadError": "Impossible de charger les prévisions. Veuillez réessayer.",
+    "network": {
+      "selectOffice": "Voir un bureau…"
+    },
+    "leaderboard": {
+      "growth": "Meilleures prévisions",
+      "decline": "Prévisions les plus faibles",
+      "predictedColumn": "Prévision (30 j)",
+      "changeColumn": "Variation"
+    },
+    "statCards": {
+      "predictedNextMonth": "Prévision — mois prochain",
+      "comparedToBaseline": "vs {{value}} le mois dernier",
+      "peakMonth": "Pic prévu",
+      "peakMonthUnavailable": "Aucune prévision disponible"
+    },
+    "chart": {
+      "historical": "Historique",
+      "forecast": "Prévision",
+      "today": "Aujourd'hui",
+      "nearTermTitle": "{{title}} — 30 prochains jours",
+      "longTermTitle": "{{title}} — Tendance à plusieurs mois",
+      "confidenceBand": "Intervalle de confiance",
+      "noConfidenceInterval": "Aucun intervalle de confiance disponible",
+      "noData": "Aucune prévision disponible.",
+      "tooltipAriaLabel": "Comment lire ce graphique de prévision",
+      "tooltipIntro": "Comment lire ce graphique :",
+      "tooltipHistorical": "Trait plein — données réelles",
+      "tooltipForecast": "Trait pointillé — prévision",
+      "tooltipBand": "Zone ombrée — plage probable de la prévision"
+    }
+  },
   "anomalies": {
     "severity": {
       "LOW": "Faible",

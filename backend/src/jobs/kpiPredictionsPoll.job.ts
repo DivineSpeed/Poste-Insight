@@ -10,8 +10,9 @@ import { refreshPredictions } from "../services/prediction/prediction.service";
 // rolling-window split the way KPI does — a forecast has no growing history
 // to backfill. refreshPredictions() itself is a black box from this file's
 // perspective (prune expired rows, then fetch/store daily near-term and
-// monthly far-term independently — see prediction.service.ts), called the
-// same way at startup and on every cron tick alike.
+// monthly whole-horizon rows independently, deliberately overlapping near
+// term — see prediction.service.ts), called the same way at startup and on
+// every cron tick alike.
 
 // One-time call at startup — full backfill on a genuinely empty KPI cache,
 // otherwise just a normal rolling-window refresh (e.g. after a restart

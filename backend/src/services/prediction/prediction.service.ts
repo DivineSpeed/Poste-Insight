@@ -3,7 +3,7 @@ import { getPredictions } from "../../clients/biApi/client";
 import type { PredictionRow } from "../../clients/biApi/client.schemas";
 import { env } from "../../config/env";
 import { bulkUpsert } from "../../lib/bulkUpsert";
-import { addDays, formatDateOnly } from "../../lib/date";
+import { addDays, formatDateOnly, startOfUtcDay, startOfUtcMonth } from "../../lib/date";
 import { prisma } from "../../lib/prisma";
 
 // Maps the wire's own lowercase snake_case metric value (client.schemas.ts's
@@ -45,26 +45,17 @@ export async function upsertPredictionSnapshots(rows: PredictionRow[], granulari
   });
 }
 
-function startOfUtcDay(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
-
-function startOfUtcMonth(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
-}
-
 // Removes forecast rows whose period has fully passed — unlike KPI history,
 // a forecast for a period that already happened isn't useful data to keep
 // around. Grain-aware, not one shared cutoff: a daily row is stale once its
-// day is in the past; a monthly row is stale once its month start falls
-// before the monthly window's own current start boundary (today +
-// PREDICTION_DAILY_WINDOW_DAYS) — that catches both a month that's fully
-// passed *and* a month that has "graduated" into the daily window and
-// would otherwise sit alongside its own fresh daily rows for the same
-// period.
+// day is in the past; a monthly row is stale once its own month has fully
+// finished (periodStart before the start of the current month) — simpler
+// than it used to be, now that a monthly row deliberately overlaps the
+// daily window instead of picking up only where it ends (see
+// refreshMonthlyPredictions below).
 async function pruneExpiredPredictions(): Promise<void> {
   const today = startOfUtcDay(new Date());
-  const monthlyWindowStart = startOfUtcMonth(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS));
+  const monthlyWindowStart = startOfUtcMonth(today);
 
   await prisma.predictionSnapshot.deleteMany({
     where: { granularity: PredictionGranularity.DAILY, periodStart: { lt: today } },
@@ -83,12 +74,27 @@ async function refreshDailyPredictions(): Promise<void> {
   await upsertPredictionSnapshots(rows, PredictionGranularity.DAILY);
 }
 
-// Everything from PREDICTION_DAILY_WINDOW_DAYS out to the full
-// PREDICTION_FORECAST_DAYS horizon, at monthly granularity, exactly as the
-// BI/ML API returns it.
+// The full PREDICTION_FORECAST_DAYS horizon, at monthly granularity,
+// starting from the current month rather than picking up only after the
+// daily window ends. Deliberately overlaps refreshDailyPredictions' own
+// window: the near-term month(s) end up with both a DAILY row per day *and*
+// a MONTHLY row for the same stretch, which the unique key
+// ([officeId, periodStart, metric, granularity]) already supports by
+// design. That overlap is the point — the Forecasts page's long-term trend
+// chart (module D, Phase 3B) wants a continuous "this month so far" point
+// feeding into its monthly view, not a gap where the near-term month would
+// otherwise only exist at daily grain. (Module H's predicted-change signal
+// used to be the reason for this overlap too, in Phase 2 — it's since
+// moved to a rolling daily-window comparison of its own, see
+// metrics.service.ts's computePredictedChangeSignal, so it no longer reads
+// this monthly row at all. The overlap itself stays, just for the chart's
+// sake now.) The near-term chart (module D) still only reads DAILY rows
+// and the long-term chart only MONTHLY — the overlap is invisible to
+// either one individually, it just means the two charts' data isn't
+// mutually exclusive by date range anymore.
 async function refreshMonthlyPredictions(): Promise<void> {
   const now = new Date();
-  const from = addDays(now, env.PREDICTION_DAILY_WINDOW_DAYS);
+  const from = startOfUtcMonth(now);
   const to = addDays(now, env.PREDICTION_FORECAST_DAYS - 1);
   const rows = await getPredictions({ from: formatDateOnly(from), to: formatDateOnly(to), granularity: "monthly" });
   await upsertPredictionSnapshots(rows, PredictionGranularity.MONTHLY);

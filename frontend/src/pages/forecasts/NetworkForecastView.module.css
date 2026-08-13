@@ -1,0 +1,7 @@
+/* Office names run long ("Bureau de Poste Tunis 1") — same width as
+   AnomaliesListPage's own office-name filter Select, not
+   DashboardViewLayout's .granularitySelect (140px, sized for a short
+   Auto/Daily/Monthly/Yearly label, not an office name). */
+.officeSelect {
+  width: 240px;
+}

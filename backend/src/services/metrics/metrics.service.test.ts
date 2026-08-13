@@ -1,4 +1,7 @@
+import { PredictionGranularity, PredictionMetric } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "../../config/env";
+import { addDays, formatDateOnly, subtractDays } from "../../lib/date";
 import { prisma } from "../../lib/prisma";
 import { resetDatabase } from "../../test/resetDatabase";
 import { syncOfficesFromBiApi } from "../office/office.service";
@@ -8,6 +11,8 @@ import {
   computeNetworkDeltas,
   computePeakActivity,
   computePerformanceSeries,
+  computePredictedChangeRanking,
+  computePredictedChangeSignal,
   computeQosSeries,
   computeRanking,
   computeStatCards,
@@ -332,5 +337,142 @@ describe("computeDelta", () => {
   it("returns null when either value is null", () => {
     expect(computeDelta(null, 100)).toBeNull();
     expect(computeDelta(50, null)).toBeNull();
+  });
+});
+
+describe("computePredictedChangeSignal", () => {
+  // Dates computed relative to "now" (CLAUDE.md §5) rather than typed as
+  // literals — the signal itself is relative to today, so a hardcoded date
+  // fixture would go stale. Rolling PREDICTION_DAILY_WINDOW_DAYS window on
+  // both sides (Phase 3C — revised from a calendar-month comparison after
+  // live testing showed that comparing raw sums across months of different
+  // lengths is a built-in few-percent skew unrelated to any real trend).
+  const today = new Date();
+  const forecastFrom = formatDateOnly(today);
+  const forecastTo = formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1));
+  const baselineTo = formatDateOnly(subtractDays(today, 1));
+  const baselineFrom = formatDateOnly(subtractDays(today, env.PREDICTION_DAILY_WINDOW_DAYS));
+
+  function predictionSnapshot(overrides: {
+    officeId: string;
+    periodStart: string;
+    predictedValue: number;
+    metric?: PredictionMetric;
+    granularity?: PredictionGranularity;
+  }) {
+    return prisma.predictionSnapshot.create({
+      data: {
+        officeId: overrides.officeId,
+        periodStart: new Date(overrides.periodStart),
+        metric: overrides.metric ?? PredictionMetric.CLIENTS_COUNT,
+        granularity: overrides.granularity ?? PredictionGranularity.DAILY,
+        predictedValue: overrides.predictedValue,
+      },
+    });
+  }
+
+  it("sums every stored DAILY prediction row against the immediately-preceding equal-length KPI window", async () => {
+    // Boundary rows on both ends of the baseline window — proves it's
+    // inclusive on both sides, not just summing whatever lands mid-window.
+    await snapshot({ officeId: "bureau-001", periodStart: baselineFrom, clientsCount: 120 });
+    await snapshot({ officeId: "bureau-001", periodStart: baselineTo, clientsCount: 80 });
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastFrom, predictedValue: 150 });
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastTo, predictedValue: 100 });
+
+    const signal = await computePredictedChangeSignal("bureau-001", PredictionMetric.CLIENTS_COUNT);
+
+    expect(signal.baselineValue).toBe(200);
+    expect(signal.predictedValue).toBe(250);
+    expect(signal.changePercent).toBeCloseTo(25);
+  });
+
+  it("ignores MONTHLY rows entirely — only the DAILY grain feeds this signal now", async () => {
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastFrom, predictedValue: 100, granularity: PredictionGranularity.MONTHLY });
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastFrom, predictedValue: 50, granularity: PredictionGranularity.DAILY });
+
+    const signal = await computePredictedChangeSignal("bureau-001", PredictionMetric.CLIENTS_COUNT);
+
+    expect(signal.predictedValue).toBe(50);
+  });
+
+  it("returns a null baseline (and null changePercent) when the preceding window has no KPI data", async () => {
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastFrom, predictedValue: 250 });
+
+    const signal = await computePredictedChangeSignal("bureau-001", PredictionMetric.CLIENTS_COUNT);
+
+    expect(signal.predictedValue).toBe(250);
+    expect(signal.baselineValue).toBeNull();
+    expect(signal.changePercent).toBeNull();
+  });
+
+  it("aggregates across every office when officeId is null", async () => {
+    await snapshot({ officeId: "bureau-001", periodStart: baselineFrom, revenue: 100 });
+    await snapshot({ officeId: "bureau-002", periodStart: baselineFrom, revenue: 200 });
+    await predictionSnapshot({ officeId: "bureau-001", periodStart: forecastFrom, predictedValue: 150, metric: PredictionMetric.REVENUE });
+    await predictionSnapshot({ officeId: "bureau-002", periodStart: forecastFrom, predictedValue: 250, metric: PredictionMetric.REVENUE });
+
+    const signal = await computePredictedChangeSignal(null, PredictionMetric.REVENUE);
+
+    expect(signal.baselineValue).toBe(300);
+    expect(signal.predictedValue).toBe(400);
+  });
+});
+
+describe("computePredictedChangeRanking", () => {
+  const today = new Date();
+  const forecastFrom = formatDateOnly(today);
+  const baselineFrom = formatDateOnly(subtractDays(today, env.PREDICTION_DAILY_WINDOW_DAYS));
+
+  function predictionSnapshot(officeId: string, predictedValue: number) {
+    return prisma.predictionSnapshot.create({
+      data: {
+        officeId,
+        periodStart: new Date(forecastFrom),
+        metric: PredictionMetric.REVENUE,
+        granularity: PredictionGranularity.DAILY,
+        predictedValue,
+      },
+    });
+  }
+
+  it("ranks every office by changePercent, descending, joined with its name/region", async () => {
+    await snapshot({ officeId: "bureau-001", periodStart: baselineFrom, revenue: 100 });
+    await snapshot({ officeId: "bureau-002", periodStart: baselineFrom, revenue: 100 });
+    await snapshot({ officeId: "bureau-003", periodStart: baselineFrom, revenue: 100 });
+    await predictionSnapshot("bureau-001", 150); // +50%
+    await predictionSnapshot("bureau-002", 80); // -20%
+    await predictionSnapshot("bureau-003", 200); // +100%
+
+    const ranking = await computePredictedChangeRanking(PredictionMetric.REVENUE);
+
+    expect(ranking.map((row) => row.officeId)).toEqual(["bureau-003", "bureau-001", "bureau-002"]);
+    const topRow = ranking[0];
+    expect(topRow.changePercent).toBeCloseTo(100);
+    const office = await prisma.office.findUniqueOrThrow({ where: { id: "bureau-003" } });
+    expect(topRow.officeName).toBe(office.name);
+    expect(topRow.region).toBe(office.region);
+  });
+
+  it("sorts an office with no baseline data last (null treated as the worst case, not excluded)", async () => {
+    await snapshot({ officeId: "bureau-001", periodStart: baselineFrom, revenue: 100 });
+    await predictionSnapshot("bureau-001", 150);
+    await predictionSnapshot("bureau-002", 999); // no matching KpiSnapshot row at all
+
+    const ranking = await computePredictedChangeRanking(PredictionMetric.REVENUE);
+
+    expect(ranking.map((row) => row.officeId)).toEqual(["bureau-001", "bureau-002"]);
+    expect(ranking[1].baselineValue).toBeNull();
+    expect(ranking[1].changePercent).toBeNull();
+  });
+
+  it("omits an office with no prediction data at all for this metric", async () => {
+    await snapshot({ officeId: "bureau-001", periodStart: baselineFrom, revenue: 100 });
+    await predictionSnapshot("bureau-001", 150);
+    // bureau-002 has KPI history but never got a REVENUE prediction row.
+    await snapshot({ officeId: "bureau-002", periodStart: baselineFrom, revenue: 500 });
+
+    const ranking = await computePredictedChangeRanking(PredictionMetric.REVENUE);
+
+    expect(ranking.map((row) => row.officeId)).toEqual(["bureau-001"]);
   });
 });

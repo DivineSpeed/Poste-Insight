@@ -4,6 +4,7 @@ import { AppError } from "../../lib/errors";
 import { getLastKpiRefreshCompletedAt } from "../../lib/kpiRefreshStatus";
 import { logger } from "../../lib/logger";
 import { refreshKpiRollingWindow } from "../kpi/kpi.service";
+import { refreshPredictions } from "../prediction/prediction.service";
 
 export interface RefreshStatus {
   lastCompletedAt: Date | null;
@@ -21,15 +22,17 @@ export function getRefreshStatus(): RefreshStatus {
   return { lastCompletedAt: getLastKpiRefreshCompletedAt(), isRefreshing };
 }
 
-// Forces the KPI poll's next cycle to run immediately instead of waiting for
-// its cron schedule (modules.md module F: "closing the phase gap" between
-// our poll schedule and the BI/ML side's own ETL schedule). KPI-only for
-// now — /predictions has no poll job yet (Sprint 3/module D), and
-// /anomalies already polls every 2 minutes, tight enough that a manual
-// trigger adds nothing (see sprint-2/refinement.md's "Manual data refresh"
-// use case). A trigger received while one is already in flight is a no-op
-// rather than an error, matching the "safety net, not primary guard" role
-// of isRefreshing above.
+// Forces the KPI+predictions poll's next cycle to run immediately instead
+// of waiting for its cron schedule (modules.md module F: "closing the
+// phase gap" between our poll schedule and the BI/ML side's own ETL
+// schedule) — the same pairing kpiPredictionsPoll.job.ts's own recurring
+// tick already uses. Used to be KPI-only, from before module D's
+// predictions poll existed; left stale until the Forecasts page's own
+// "Refresh now" was caught silently never touching predictions. /anomalies
+// still isn't included: it already polls every 2 minutes, tight enough
+// that a manual trigger adds nothing. A trigger received while one is
+// already in flight is a no-op rather than an error, matching the "safety
+// net, not primary guard" role of isRefreshing above.
 export async function triggerRefresh(): Promise<RefreshStatus> {
   if (isRefreshing) {
     return getRefreshStatus();
@@ -37,7 +40,7 @@ export async function triggerRefresh(): Promise<RefreshStatus> {
 
   isRefreshing = true;
   try {
-    await refreshKpiRollingWindow();
+    await Promise.all([refreshKpiRollingWindow(), refreshPredictions()]);
   } catch (error) {
     // Only a BiApiUnreachableError (clients/biApi/client.http.ts) is really
     // about the BI/ML source being unreachable — anything else (e.g. a DB
