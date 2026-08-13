@@ -24,6 +24,13 @@ export const PREDICTION_METRIC = {
 
 export type PredictionMetric = (typeof PREDICTION_METRIC)[keyof typeof PREDICTION_METRIC];
 
+export const PREDICTION_GRANULARITY = {
+  DAILY: "DAILY",
+  MONTHLY: "MONTHLY",
+} as const;
+
+export type PredictionGranularity = (typeof PREDICTION_GRANULARITY)[keyof typeof PREDICTION_GRANULARITY];
+
 export const ANOMALY_SEVERITY = {
   LOW: "LOW",
   MEDIUM: "MEDIUM",

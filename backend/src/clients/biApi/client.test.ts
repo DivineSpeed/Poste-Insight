@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAnomalies, getKpis, getOffices } from "./client";
+import { getAnomalies, getKpis, getOffices, getPredictions } from "./client";
 import { BiApiUnreachableError, fetchFromBiApi } from "./client.http";
 
 // mock-bi-api's generated history is anchored to "today" at generation
@@ -8,6 +8,14 @@ import { BiApiUnreachableError, fetchFromBiApi } from "./client.http";
 function daysAgo(n: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() - n);
+  return date.toISOString().slice(0, 10);
+}
+
+// mock-bi-api's generated forecast is anchored to "today" the same way, but
+// forward instead of back — mirrors daysAgo() above for /predictions.
+function daysFromNow(n: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + n);
   return date.toISOString().slice(0, 10);
 }
 
@@ -65,6 +73,54 @@ describe("getKpis", () => {
       officeId: "bureau-001",
       from: daysAgo(400),
       to: daysAgo(370),
+      granularity: "monthly",
+    });
+
+    expect(monthly.length).toBeGreaterThan(0);
+    expect(monthly.length).toBeLessThan(daily.length);
+  });
+});
+
+describe("getPredictions", () => {
+  it("fetches and validates real /predictions rows from mock-bi-api", async () => {
+    const rows = await getPredictions({ from: daysFromNow(0), to: daysFromNow(5) });
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows[0]).toMatchObject({
+      periodStart: expect.any(String),
+      officeId: expect.any(String),
+      metric: expect.any(String),
+      predictedValue: expect.any(Number),
+    });
+    // confidenceLow/High are transformed to a consistent number|null (never
+    // undefined) regardless of whether mock-bi-api sent an explicit null or
+    // omitted the key — see client.schemas.ts's predictionRowSchema.
+    for (const row of rows) {
+      expect(row.confidenceLow === null || typeof row.confidenceLow === "number").toBe(true);
+      expect(row.confidenceHigh === null || typeof row.confidenceHigh === "number").toBe(true);
+    }
+  });
+
+  it("narrows results with officeId", async () => {
+    const rows = await getPredictions({ officeId: "bureau-001", from: daysFromNow(0), to: daysFromNow(10) });
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.officeId).toBe("bureau-001");
+    }
+  });
+
+  it("aggregates when granularity=monthly", async () => {
+    const daily = await getPredictions({
+      officeId: "bureau-001",
+      from: daysFromNow(0),
+      to: daysFromNow(60),
+      granularity: "daily",
+    });
+    const monthly = await getPredictions({
+      officeId: "bureau-001",
+      from: daysFromNow(0),
+      to: daysFromNow(60),
       granularity: "monthly",
     });
 

@@ -38,6 +38,7 @@ import {
   AnomalySeverity,
   AuthEventType,
   NotificationSourceType,
+  PredictionGranularity,
   PredictionMetric,
   UserRole,
 } from "@prisma/client";
@@ -50,6 +51,7 @@ const blocks = [
   { constName: "USER_ROLE", typeName: "UserRole", values: UserRole },
   { constName: "AUTH_EVENT_TYPE", typeName: "AuthEventType", values: AuthEventType },
   { constName: "PREDICTION_METRIC", typeName: "PredictionMetric", values: PredictionMetric },
+  { constName: "PREDICTION_GRANULARITY", typeName: "PredictionGranularity", values: PredictionGranularity },
   { constName: "ANOMALY_SEVERITY", typeName: "AnomalySeverity", values: AnomalySeverity },
   { constName: "ANALYSIS_STATUS", typeName: "AnalysisStatus", values: AnalysisStatus },
   { constName: "NOTIFICATION_SOURCE_TYPE", typeName: "NotificationSourceType", values: NotificationSourceType },

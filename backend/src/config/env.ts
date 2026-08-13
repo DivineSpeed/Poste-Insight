@@ -34,6 +34,19 @@ const envSchema = z.object({
   // aggregate being reconciled.
   KPI_ROLLING_WINDOW_DAYS: z.coerce.number().default(30),
   ANOMALY_ROLLING_WINDOW_DAYS: z.coerce.number().default(7),
+  // How far forward the prediction poll fetches/re-upserts, total (prediction.service.ts).
+  // A forward window, not a lookback one — forecasts have no growing history
+  // to backfill, so there's no separate KPI_BACKFILL_DAYS-style value here.
+  // Deliberately NOT KPI_BACKFILL_DAYS's 5 years — a forecast horizon and a
+  // historical lookback aren't the same kind of value: predictions beyond
+  // about a year out stop being realistic for a model to produce, where
+  // "we might have more history than we think" doesn't have an equivalent
+  // upper-bound concern.
+  PREDICTION_FORECAST_DAYS: z.coerce.number().default(365),
+  // Within PREDICTION_FORECAST_DAYS, how many of the leading days are
+  // fetched/stored at daily granularity (the rest at monthly) — see
+  // prediction.service.ts's refreshDailyPredictions/refreshMonthlyPredictions.
+  PREDICTION_DAILY_WINDOW_DAYS: z.coerce.number().default(30),
   // Always the OpenAI-compatible `/chat/completions` shape at this base —
   // both Ollama and a hosted provider (Mistral, ...) serve that same shape
   // at their own `/v1` root, which is what keeps the provider swap a

@@ -16,7 +16,8 @@
     "generate:bureaus": "tsx scripts/generate-bureaus.ts",
     "generate:kpis": "tsx scripts/generate-kpis.ts",
     "generate:anomalies": "tsx scripts/generate-anomalies.ts",
-    "generate:all": "npm run generate:bureaus && npm run generate:kpis && npm run generate:anomalies"
+    "generate:predictions": "tsx scripts/generate-predictions.ts",
+    "generate:all": "npm run generate:bureaus && npm run generate:kpis && npm run generate:anomalies && npm run generate:predictions"
   },
   "engines": {
     "node": ">=20.0.0"

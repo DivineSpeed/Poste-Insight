@@ -3,6 +3,7 @@ import { requireApiKey } from "./middleware/requireApiKey";
 import { anomaliesRouter } from "./routes/anomalies.route";
 import { bureausRouter } from "./routes/bureaus.route";
 import { kpisRouter } from "./routes/kpis.route";
+import { predictionsRouter } from "./routes/predictions.route";
 
 export function createApp(): Express {
   const app = express();
@@ -16,6 +17,7 @@ export function createApp(): Express {
   app.use("/bureaus", requireApiKey, bureausRouter);
   app.use("/kpis", requireApiKey, kpisRouter);
   app.use("/anomalies", requireApiKey, anomaliesRouter);
+  app.use("/predictions", requireApiKey, predictionsRouter);
 
   return app;
 }

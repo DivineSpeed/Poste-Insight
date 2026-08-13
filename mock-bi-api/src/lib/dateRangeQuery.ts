@@ -25,3 +25,13 @@ export const anomalyQuerySchema = z.object({
 });
 
 export type AnomalyQuery = z.infer<typeof anomalyQuerySchema>;
+
+export const predictionQuerySchema = z.object({
+  bureau_id: z.string().optional(),
+  metric: z.enum(["clients_count", "revenue", "ops_count"]).optional(),
+  from: dateOnly,
+  to: dateOnly,
+  granularity: z.enum(["daily", "monthly", "yearly"]).optional().default("daily"),
+});
+
+export type PredictionQuery = z.infer<typeof predictionQuerySchema>;

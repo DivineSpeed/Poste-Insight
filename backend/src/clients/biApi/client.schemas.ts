@@ -78,3 +78,36 @@ export const anomalyRowSchema = z
 export const anomaliesResponseSchema = z.array(anomalyRowSchema);
 
 export type AnomalyRow = z.infer<typeof anomalyRowSchema>;
+
+// API-CONTRACT.md's /predictions row — same wire-shape-in, camelCase/office-
+// vocabulary-out transform as kpiRowSchema/anomalyRowSchema above. `metric`
+// deliberately stays the wire's own lowercase snake_case value here
+// (`clients_count` | `revenue` | `ops_count`) rather than being mapped onto
+// the Prisma `PredictionMetric` enum (`CLIENTS_COUNT`, ...) — clients/ never
+// imports Prisma (conventions.md's Layering section), so that translation
+// happens downstream in prediction.service.ts, the first caller that
+// actually needs the Prisma-side value. `.nullable().optional()` on the
+// confidence fields covers both an explicit `null` (what mock-bi-api always
+// sends) and an omitted key (API-CONTRACT.md: "null/omitted") from a real
+// BI/ML API — `?? null` normalizes either into a consistent `number | null`.
+export const predictionRowSchema = z
+  .object({
+    period_start: z.string(),
+    bureau_id: z.string(),
+    metric: z.enum(["clients_count", "revenue", "ops_count"]),
+    predicted_value: z.number(),
+    confidence_low: z.number().nullable().optional(),
+    confidence_high: z.number().nullable().optional(),
+  })
+  .transform((row) => ({
+    periodStart: row.period_start,
+    officeId: row.bureau_id,
+    metric: row.metric,
+    predictedValue: row.predicted_value,
+    confidenceLow: row.confidence_low ?? null,
+    confidenceHigh: row.confidence_high ?? null,
+  }));
+
+export const predictionsResponseSchema = z.array(predictionRowSchema);
+
+export type PredictionRow = z.infer<typeof predictionRowSchema>;

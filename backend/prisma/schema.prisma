@@ -106,24 +106,39 @@ model KpiSnapshot {
 
 // Same reasoning as KpiSnapshot: id is a local surrogate key, /predictions
 // has no external id either — upsert is by the natural key below.
+// `granularity` is part of that key, not just metric/period — daily and
+// monthly rows for the same office/metric/period-start are stored side by
+// side, one never derived from the other. Unlike KpiSnapshot, this table
+// deliberately does NOT follow "store the finest grain, derive the rest
+// live" — a forecast's confidence interval isn't ours to re-aggregate
+// without knowing the model that produced it, so each displayed
+// granularity is fetched and stored exactly as the BI/ML API returns it
+// (see conventions.md's Database section, modules.md's Prediction cache
+// entry).
 model PredictionSnapshot {
-  id             String           @id @default(cuid())
+  id             String                @id @default(cuid())
   officeId       String
-  periodStart    DateTime         @db.Date
+  periodStart    DateTime              @db.Date
   metric         PredictionMetric
+  granularity    PredictionGranularity
   predictedValue Decimal
   confidenceLow  Decimal?
   confidenceHigh Decimal?
 
   office Office @relation(fields: [officeId], references: [id])
 
-  @@unique([officeId, periodStart, metric])
+  @@unique([officeId, periodStart, metric, granularity])
 }
 
 enum PredictionMetric {
   CLIENTS_COUNT
   REVENUE
   OPS_COUNT
+}
+
+enum PredictionGranularity {
+  DAILY
+  MONTHLY
 }
 
 // --- Anomalies (modules E/F/I) ---------------------------------------------

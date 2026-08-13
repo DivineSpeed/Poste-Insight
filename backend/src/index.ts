@@ -42,10 +42,10 @@ async function main() {
       // rather than fired independently alongside office sync.
       withRetry(initializeKpiPredictionsCache, {
         onRetry: (attempt, retries) =>
-          logger.warn(`KPI cache init attempt ${attempt}/${retries} failed, retrying...`),
+          logger.warn(`KPI/predictions cache init attempt ${attempt}/${retries} failed, retrying...`),
       })
-        .then(() => logger.info("KPI cache initialized"))
-        .catch((error: unknown) => logger.error({ err: error }, "KPI cache init failed"))
+        .then(() => logger.info("KPI/predictions cache initialized"))
+        .catch((error: unknown) => logger.error({ err: error }, "KPI/predictions cache init failed"))
         .finally(() => startKpiPredictionsPollJob());
 
       withRetry(initializeAnomaliesCache, {

@@ -3,20 +3,23 @@ import { env } from "../config/env";
 import { logger } from "../lib/logger";
 import { prisma } from "../lib/prisma";
 import { backfillKpiHistory, refreshKpiRollingWindow } from "../services/kpi/kpi.service";
+import { refreshPredictions } from "../services/prediction/prediction.service";
 
-// Named/env-var'd for the eventual KPI+predictions bundle (modules.md
-// module F: "/kpis + /predictions... long interval, one job") but only
-// does KPI work for now — /predictions ingestion is Sprint 3 scope
-// (alongside module D), see the Sprint 2 planning notes. A
-// refreshPredictions() call joins the cron tick below when that lands,
-// rather than this being an accidental omission.
+// The KPI+predictions bundle modules.md's module F describes ("/kpis +
+// /predictions... long interval, one job"). Predictions have no backfill/
+// rolling-window split the way KPI does — a forecast has no growing history
+// to backfill. refreshPredictions() itself is a black box from this file's
+// perspective (prune expired rows, then fetch/store daily near-term and
+// monthly far-term independently — see prediction.service.ts), called the
+// same way at startup and on every cron tick alike.
 
-// One-time call at startup — full backfill on a genuinely empty cache,
+// One-time call at startup — full backfill on a genuinely empty KPI cache,
 // otherwise just a normal rolling-window refresh (e.g. after a restart
-// where data already exists).
+// where data already exists). Predictions run alongside either branch,
+// concurrently — the two fetches are independent of each other.
 export async function initializeKpiPredictionsCache(): Promise<void> {
   const isFirstRun = (await prisma.kpiSnapshot.count()) === 0;
-  await (isFirstRun ? backfillKpiHistory() : refreshKpiRollingWindow());
+  await Promise.all([isFirstRun ? backfillKpiHistory() : refreshKpiRollingWindow(), refreshPredictions()]);
 }
 
 // Recurring cron tick — bare try/catch+log, not withRetry: a failed tick
@@ -26,6 +29,8 @@ export async function initializeKpiPredictionsCache(): Promise<void> {
 // the Sprint 2 planning notes for the same reasoning).
 export function startKpiPredictionsPollJob(): void {
   cron.schedule(env.KPI_PREDICTIONS_POLL_CRON, () => {
-    refreshKpiRollingWindow().catch((error: unknown) => logger.error({ err: error }, "KPI poll failed"));
+    Promise.all([refreshKpiRollingWindow(), refreshPredictions()]).catch((error: unknown) =>
+      logger.error({ err: error }, "KPI/predictions poll failed"),
+    );
   });
 }

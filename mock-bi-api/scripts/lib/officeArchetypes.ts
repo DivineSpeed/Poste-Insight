@@ -84,13 +84,22 @@ export interface DailyKpiBaseline {
 // use a shorter, independent window instead of riding KPI's 2-year one.
 export const HISTORICAL_DAYS = 730;
 
+// Forward forecast span — 6 months, per module J. Own independent constant
+// (not derived from HISTORICAL_DAYS) since it's a forward window, not a
+// lookback one — generate-predictions.ts anchors to this the same way
+// generate-kpis.ts anchors to HISTORICAL_DAYS.
+export const PREDICTION_FORECAST_DAYS = 180;
+
 // One pure function producing a full day's raw KPI facts for one office.
 // `dayOffset` is a plain 0-based index into the generated span (0..729 for
-// history) rather than a calendar date — date mapping is the generator
-// script's own concern (see generate-kpis.ts) — kept general enough that a
-// later predictions generator (Sprint 3) can extend the same trend forward
-// past 729 without rewriting this function, without building that
-// extension now.
+// history, continuing 730..909 for the forecast window) rather than a
+// calendar date — date mapping is the generator script's own concern (see
+// generate-kpis.ts/generate-predictions.ts). Kept general enough that
+// generate-predictions.ts reuses it unmodified past dayOffset 729:
+// trendFraction keeps extrapolating the same archetype growth curve,
+// weekdayIndex/variation keep cycling the same way — no discontinuity at
+// the history/forecast boundary, since dayOffset is just an incrementing
+// index throughout.
 export function computeDailyBaseline(officeIndex: number, archetype: OfficeArchetype, dayOffset: number): DailyKpiBaseline {
   const trendFraction = dayOffset / (HISTORICAL_DAYS - 1);
   const weekdayIndex = dayOffset % 7;

@@ -5,9 +5,11 @@ import {
   anomaliesResponseSchema,
   kpisResponseSchema,
   officesResponseSchema,
+  predictionsResponseSchema,
   type AnomalyRow,
   type KpiRow,
   type Office,
+  type PredictionRow,
 } from "./client.schemas";
 
 export async function getOffices(): Promise<Office[]> {
@@ -34,6 +36,22 @@ export async function getKpis(params: PeriodRangeQueryParams): Promise<KpiRow[]>
   });
   const data = await fetchFromBiApi(`${BI_API_ENDPOINTS.KPIS}${query}`);
   return kpisResponseSchema.parse(data);
+}
+
+// Reuses PeriodRangeQueryParams as-is (no `metric` filter param) — the one
+// caller so far, kpiPredictionsPoll.job.ts's refreshPredictions(), always
+// wants every metric for every office in one call, matching how getKpis()
+// itself is always called unfiltered by the same job. A per-metric filter
+// would be speculative until a real caller needs one.
+export async function getPredictions(params: PeriodRangeQueryParams): Promise<PredictionRow[]> {
+  const query = buildQueryString({
+    bureau_id: params.officeId,
+    from: params.from,
+    to: params.to,
+    granularity: params.granularity,
+  });
+  const data = await fetchFromBiApi(`${BI_API_ENDPOINTS.PREDICTIONS}${query}`);
+  return predictionsResponseSchema.parse(data);
 }
 
 export interface AnomalyQueryParams {
