@@ -155,6 +155,15 @@
       "tooltipHistorical": "Trait plein — données réelles",
       "tooltipForecast": "Trait pointillé — prévision",
       "tooltipBand": "Zone ombrée — plage probable de la prévision"
+    },
+    "insight": {
+      "bubbleTooltip": "Analyse IA de cette prévision",
+      "title": "Analyse — {{metric}}",
+      "close": "Fermer",
+      "generatedAt": "Générée {{time}}",
+      "empty": "Aucune analyse disponible pour le moment.",
+      "regenerate": "Régénérer",
+      "generate": "Générer"
     }
   },
   "anomalies": {

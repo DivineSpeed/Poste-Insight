@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App as AntdApp } from "antd";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfficeDashboard } from "../../api/dashboard.api";
 import type { GetOfficeForecastResponse } from "../../api/forecasts.api";
+import type { GetOfficeInsightsResponse } from "../../api/insights.api";
 import "../../i18n";
 import { currencyFormatter } from "../../lib/formatters";
 import { OfficeForecastView } from "./OfficeForecastView";
@@ -12,6 +15,14 @@ vi.mock("../../api/dashboard.api", () => ({ getOfficeDashboard }));
 
 const { getOfficeForecast } = vi.hoisted(() => ({ getOfficeForecast: vi.fn() }));
 vi.mock("../../api/forecasts.api", () => ({ getOfficeForecast }));
+
+// InsightBubble (Phase 5) — mocked the same way dashboard.api/forecasts.api
+// are, rather than letting its real fetch go out unmocked; InsightBubble.
+// test.tsx covers its own open/close/regenerate behavior in isolation.
+const { getOfficeInsights, regenerateInsight } = vi.hoisted(() => ({ getOfficeInsights: vi.fn(), regenerateInsight: vi.fn() }));
+vi.mock("../../api/insights.api", () => ({ getOfficeInsights, regenerateInsight }));
+
+const EMPTY_INSIGHTS: GetOfficeInsightsResponse = { insights: { clientsCount: null, revenue: null, opsCount: null } };
 
 // Same reasoning as OfficeDashboardView.test.tsx: several charts mount at
 // once via tabs, which reliably crashes real echarts-for-react under jsdom.
@@ -80,7 +91,9 @@ function renderView() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <OfficeForecastView officeId="bureau-001" />
+      <AntdApp>
+        <OfficeForecastView officeId="bureau-001" />
+      </AntdApp>
     </QueryClientProvider>,
   );
 }
@@ -88,6 +101,8 @@ function renderView() {
 beforeEach(() => {
   getOfficeDashboard.mockReset().mockResolvedValue(SAMPLE_DASHBOARD);
   getOfficeForecast.mockReset().mockResolvedValue(sampleForecast(-10));
+  getOfficeInsights.mockReset().mockResolvedValue(EMPTY_INSIGHTS);
+  regenerateInsight.mockReset();
 });
 
 describe("OfficeForecastView", () => {
@@ -171,5 +186,35 @@ describe("OfficeForecastView", () => {
     renderView();
 
     expect(await screen.findByText("Impossible de charger les prévisions. Veuillez réessayer.")).toBeInTheDocument();
+  });
+
+  it("fetches insights for this office and follows the active tab into the insight bubble", async () => {
+    getOfficeInsights.mockResolvedValue({
+      insights: {
+        clientsCount: {
+          content: { headline: "Effectifs à renforcer", explanation: "x", recommendation: "Prévoyez plus de personnel." },
+          lastGeneratedAt: new Date().toISOString(),
+        },
+        revenue: {
+          content: { headline: "Baisse attendue", explanation: "x", recommendation: "Anticipez une baisse de revenus." },
+          lastGeneratedAt: new Date().toISOString(),
+        },
+        opsCount: null,
+      },
+    });
+    renderView();
+    await screen.findByText("Bureau de Poste Tunis 1");
+    const user = userEvent.setup();
+    const bubble = screen.getByRole("button", { name: "Analyse IA de cette prévision" });
+
+    expect(getOfficeInsights).toHaveBeenCalledWith({ officeId: "bureau-001" });
+
+    // Default active tab is clientsCount.
+    await user.click(bubble);
+    expect(await screen.findByText("Effectifs à renforcer")).toBeInTheDocument();
+
+    // Switching tabs updates the bubble's content live (it stays open).
+    await user.click(screen.getByRole("tab", { name: "Chiffre d'affaires" }));
+    expect(await screen.findByText("Baisse attendue")).toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import { ERROR_CODES } from "../../lib/errorCodes";
 import { AppError } from "../../lib/errors";
 import { getLastKpiRefreshCompletedAt } from "../../lib/kpiRefreshStatus";
 import { logger } from "../../lib/logger";
+import { refreshInsightsForChangedOffices } from "../insight/insightGeneration.queue";
 import { refreshKpiRollingWindow } from "../kpi/kpi.service";
 import { refreshPredictions } from "../prediction/prediction.service";
 
@@ -55,6 +56,17 @@ export async function triggerRefresh(): Promise<RefreshStatus> {
   } finally {
     isRefreshing = false;
   }
+
+  // A distinct concern from the BI/ML fetch above — logged separately so a
+  // failure here (a local DB read, or an LLM call inside the eager scan's
+  // own enqueue) is never misattributed as a BI/ML outage. Not guarded by
+  // isRefreshing: that flag exists to prevent re-triggering the KPI/
+  // predictions fetch itself concurrently, not insight generation, whose
+  // own in-flight dedup (insightGeneration.queue.ts) already covers a
+  // second overlapping scan.
+  await refreshInsightsForChangedOffices().catch((error: unknown) => {
+    logger.error({ err: error }, "Eager insight refresh scan failed");
+  });
 
   return getRefreshStatus();
 }

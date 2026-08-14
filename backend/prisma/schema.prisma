@@ -249,11 +249,19 @@ model PasswordRevealSession {
 
 // --- AI Insights (module I) -------------------------------------------------
 
+// content is JSONB, not typed columns — deliberately different reasoning
+// than Anomaly.details' own JSONB choice (that one's for the BI/ML API's
+// genuinely external, unknown-shape payload). Here we own the shape
+// entirely (validated by insightGeneration.service.ts's own zod schema on
+// write); JSONB is chosen so the LLM's output contract can evolve without a
+// schema migration each time. See conventions.md's Database section for the
+// operational tradeoff this carries (an intentional shape change still
+// needs this table truncated, same as any other disposable poll cache).
 model AIInsight {
   id              String           @id @default(cuid())
   officeId        String
   metric          PredictionMetric
-  insightText     String
+  content         Json
   lastGeneratedAt DateTime
   stalenessKey    String
 

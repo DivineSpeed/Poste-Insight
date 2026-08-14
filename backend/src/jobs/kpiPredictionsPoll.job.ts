@@ -2,8 +2,23 @@ import cron from "node-cron";
 import { env } from "../config/env";
 import { logger } from "../lib/logger";
 import { prisma } from "../lib/prisma";
+import { refreshInsightsForChangedOffices } from "../services/insight/insightGeneration.queue";
 import { backfillKpiHistory, refreshKpiRollingWindow } from "../services/kpi/kpi.service";
 import { refreshPredictions } from "../services/prediction/prediction.service";
+
+// Wraps refreshInsightsForChangedOffices() in its own try/catch, logged
+// separately from a KPI/predictions fetch failure (modules.md module I:
+// eager insight regeneration reacts to F's refresh cycle, but a failure
+// scanning for staleness is a distinct concern from the BI/ML fetch itself
+// failing — conflating the two into one log line would misattribute which
+// part actually broke).
+async function refreshInsightsAfterCacheUpdate(): Promise<void> {
+  try {
+    await refreshInsightsForChangedOffices();
+  } catch (error) {
+    logger.error({ err: error }, "Eager insight refresh scan failed");
+  }
+}
 
 // The KPI+predictions bundle modules.md's module F describes ("/kpis +
 // /predictions... long interval, one job"). Predictions have no backfill/
@@ -21,6 +36,7 @@ import { refreshPredictions } from "../services/prediction/prediction.service";
 export async function initializeKpiPredictionsCache(): Promise<void> {
   const isFirstRun = (await prisma.kpiSnapshot.count()) === 0;
   await Promise.all([isFirstRun ? backfillKpiHistory() : refreshKpiRollingWindow(), refreshPredictions()]);
+  await refreshInsightsAfterCacheUpdate();
 }
 
 // Recurring cron tick — bare try/catch+log, not withRetry: a failed tick
@@ -30,8 +46,8 @@ export async function initializeKpiPredictionsCache(): Promise<void> {
 // the Sprint 2 planning notes for the same reasoning).
 export function startKpiPredictionsPollJob(): void {
   cron.schedule(env.KPI_PREDICTIONS_POLL_CRON, () => {
-    Promise.all([refreshKpiRollingWindow(), refreshPredictions()]).catch((error: unknown) =>
-      logger.error({ err: error }, "KPI/predictions poll failed"),
-    );
+    Promise.all([refreshKpiRollingWindow(), refreshPredictions()])
+      .then(() => refreshInsightsAfterCacheUpdate())
+      .catch((error: unknown) => logger.error({ err: error }, "KPI/predictions poll failed"));
   });
 }

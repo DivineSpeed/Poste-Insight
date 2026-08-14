@@ -27,6 +27,12 @@ interface ForecastMetricTabsProps {
    * placement NetworkDashboardView already uses for its own copy of this
    * control, not a header row (Phase 3C correction). */
   tabBarExtraContent?: ReactNode;
+  /** Office view only (Phase 5) — lets OfficeForecastView track which
+   * metric tab is active so InsightBubble's content can follow it. Both
+   * omitted (network view) falls back to Tabs' own uncontrolled state,
+   * unchanged from before this prop existed. */
+  activeKey?: string;
+  onActiveKeyChange?: (key: string) => void;
 }
 
 // modules.md module D: "one tab per metric, not just one chart per metric"
@@ -48,12 +54,16 @@ export function ForecastMetricTabs({
   predictedChangeSignals,
   revenueChangeLeaderboard,
   tabBarExtraContent,
+  activeKey,
+  onActiveKeyChange,
 }: ForecastMetricTabsProps) {
   const { t } = useTranslation();
 
   return (
     <Tabs
       tabBarExtraContent={tabBarExtraContent}
+      activeKey={activeKey}
+      onChange={onActiveKeyChange}
       items={[
         {
           key: "clientsCount",

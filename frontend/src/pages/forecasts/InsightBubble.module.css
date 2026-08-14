@@ -1,0 +1,83 @@
+.popover :global(.ant-popover-inner-content) {
+  padding: 0;
+}
+
+.content {
+  width: 320px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  background-color: var(--brand-navy);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.headerTitle {
+  color: var(--on-dark-text) !important;
+}
+
+.closeButton {
+  color: var(--on-dark-text) !important;
+}
+
+.closeButton:hover {
+  color: var(--on-dark-text-muted) !important;
+}
+
+.body {
+  padding: var(--space-sm);
+}
+
+.headlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+}
+
+/* Mirrors ForecastChart.module.css's/CsiStatCard.module.css's/
+   PeakActivityChart.module.css's own .tooltipList rule — same icon-led
+   list treatment, a fourth real caller of the same 2-line spacing, still
+   not worth promoting into a shared component (conventions.md). */
+.tooltipList {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.tooltipList li {
+  margin-bottom: 4px;
+}
+
+.text {
+  display: block;
+}
+
+.timestamp {
+  display: block;
+  font-size: 12px;
+  margin: var(--space-xs) 0;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-sm) 0;
+}
+
+.regenerateButton {
+  margin-top: 4px;
+}
+
+/* Same badge treatment as AppSidebar.module.css's .brandLogoBadge / logo
+   badges elsewhere — white fill, thick yellow border — a circle here
+   instead of the diamond those use (no rotation/counter-rotation needed,
+   a circle has no orientation to correct for). */
+.bubbleButton {
+  background-color: #ffffff !important;
+  border: 3px solid var(--brand-yellow) !important;
+}
