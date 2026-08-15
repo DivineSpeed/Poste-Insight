@@ -13,11 +13,6 @@ export function AuthPageLayout({ children }: { children: ReactNode }) {
   return (
     <div className={styles.page}>
       <div className={styles.brandPanel}>
-        <span className={styles.texture} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond1}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond2}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond3}`} />
-        <span className={`${styles.decorDiamond} ${styles.decorDiamond4}`} />
         <div className={styles.logoBadge}>
           <img src={logoUrl} alt="La Poste Tunisienne" className={styles.brandLogo} />
         </div>

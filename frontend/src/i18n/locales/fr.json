@@ -203,6 +203,13 @@
       "noDetails": "Aucun détail supplémentaire."
     }
   },
+  "notifications": {
+    "bellLabel": "Notifications",
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Aucune notification.",
+    "loadMore": "Afficher plus"
+  },
   "offices": {
     "uncategorized": "Non catégorisé"
   },
@@ -309,6 +316,7 @@
     "PASSWORD_REVEAL_SESSION_INVALID": "Cette session a expiré. Contactez votre administrateur pour obtenir un nouveau lien.",
     "PASSWORD_REVEAL_SESSION_EXPIRED": "Cette session a expiré. Contactez votre administrateur pour obtenir un nouveau lien.",
     "ANOMALY_NOT_FOUND": "Anomalie introuvable.",
+    "NOTIFICATION_NOT_FOUND": "Notification introuvable.",
     "BI_API_UNREACHABLE": "La source de données BI/ML est actuellement inaccessible. Veuillez réessayer plus tard.",
     "VALIDATION_ERROR": "Les données saisies ne sont pas valides.",
     "INTERNAL_ERROR": "Une erreur est survenue. Veuillez réessayer."

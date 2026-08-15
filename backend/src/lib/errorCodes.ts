@@ -32,6 +32,9 @@ export const ERROR_CODES = {
   // Manual data refresh (module F, US-17)
   BI_API_UNREACHABLE: "BI_API_UNREACHABLE",
 
+  // Notifications (module F, US-16)
+  NOTIFICATION_NOT_FOUND: "NOTIFICATION_NOT_FOUND",
+
   // Generic / cross-cutting
   VALIDATION_ERROR: "VALIDATION_ERROR",
   INTERNAL_ERROR: "INTERNAL_ERROR",

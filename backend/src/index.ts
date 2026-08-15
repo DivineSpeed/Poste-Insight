@@ -6,6 +6,7 @@ import { initializeKpiPredictionsCache, startKpiPredictionsPollJob } from "./job
 import { logger } from "./lib/logger";
 import { withRetry } from "./lib/withRetry";
 import { seedBootstrapAdmin } from "./services/adminBootstrap/adminBootstrap.service";
+import { registerNotificationSubscribers } from "./services/notification/notification.service";
 import { syncOfficesFromBiApi } from "./services/office/office.service";
 
 async function main() {
@@ -17,6 +18,12 @@ async function main() {
     onRetry: (attempt, retries) =>
       logger.warn(`Admin seed attempt ${attempt}/${retries} failed, retrying...`),
   });
+
+  // Pure in-process event-bus wiring, no DB/network call of its own — safe
+  // to register before the server starts accepting requests, so no
+  // anomaly.flagged/password_reset.requested published after this point is
+  // ever missed.
+  registerNotificationSubscribers();
 
   const app = createApp();
 

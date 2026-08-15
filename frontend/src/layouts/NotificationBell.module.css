@@ -1,0 +1,125 @@
+.panel {
+  background: var(--surface-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panelHeaderTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-navy);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-md);
+}
+
+/* Fixed height regardless of how many pages "Load more" has appended —
+   the list itself scrolls internally, the panel never grows. */
+.list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm) !important;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.row:hover {
+  background: var(--surface-page);
+}
+
+.rowUnread {
+  background: color-mix(in srgb, var(--brand-navy) 5%, white 95%);
+}
+
+.rowUnread:hover {
+  background: color-mix(in srgb, var(--brand-navy) 9%, white 91%);
+}
+
+.rowUnread .rowMessage {
+  font-weight: 600;
+}
+
+/* Same "icon in a tinted circle" treatment as the identity/severity badges
+   elsewhere in this app, not a bare glyph floating in the row. */
+.rowIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.rowIconAnomaly {
+  background: color-mix(in srgb, var(--brand-navy) 12%, white 88%);
+  color: var(--brand-navy);
+}
+
+/* #d4b106 is AntD's own "gold" preset swatch — the same color
+   PasswordResetIcon.tsx already uses for this exact concept elsewhere. */
+.rowIconPasswordReset {
+  background: color-mix(in srgb, #d4b106 18%, white 82%);
+  color: #d4b106;
+}
+
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.rowMessageLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.unreadDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-navy);
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.rowMessage {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.rowTimestamp {
+  font-size: 12px;
+}
+
+.panelFooter {
+  display: flex;
+  justify-content: center;
+  padding: 4px var(--space-sm) var(--space-xs);
+  border-top: 1px solid var(--border-subtle);
+}

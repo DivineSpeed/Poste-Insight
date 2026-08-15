@@ -1,11 +1,12 @@
+import { publish } from "../../lib/eventBus";
 import { normalizeEmail } from "../../lib/normalizeEmail";
 import { prisma } from "../../lib/prisma";
 
 // modules.md module B: no self-service reset, no email sent to the
 // requester — this only flips a flag + timestamp (drives the Admin-facing
-// badge) and notifies Admins. The Notification row is written directly
-// here rather than through module F's event bus, which doesn't exist yet
-// (deferred to when anomaly.flagged also needs it — see changelog.md).
+// badge) and notifies Admins. Recipient resolution + the actual
+// Notification write live in notification.service.ts (module F), reached
+// via the event bus — not duplicated here.
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
 
@@ -21,17 +22,5 @@ export async function requestPasswordReset(email: string): Promise<void> {
     data: { passwordResetRequested: true, passwordResetRequestedAt: new Date() },
   });
 
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN", isActive: true } });
-  if (admins.length === 0) {
-    return;
-  }
-
-  await prisma.notification.createMany({
-    data: admins.map((admin) => ({
-      recipientUserId: admin.id,
-      sourceType: "PASSWORD_RESET" as const,
-      sourceId: user.id,
-      message: `${user.fullName} (${user.email}) a demandé une réinitialisation de mot de passe`,
-    })),
-  });
+  publish("password_reset.requested", { id: user.id, email: user.email, fullName: user.fullName });
 }

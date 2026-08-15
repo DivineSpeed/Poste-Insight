@@ -3,7 +3,7 @@
 }
 
 .content {
-  width: 320px;
+  width: 380px;
 }
 
 .header {
@@ -12,7 +12,8 @@
   justify-content: space-between;
   gap: var(--space-xs);
   background-color: var(--brand-navy);
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--on-dark-hover-bg);
   border-radius: var(--radius) var(--radius) 0 0;
 }
 
@@ -29,48 +30,81 @@
 }
 
 .body {
-  padding: var(--space-sm);
+  padding: var(--space-md) var(--space-sm);
 }
 
 .headlineRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+/* min-width: 0 is what actually lets the headline wrap/shrink inside the
+   flex row instead of forcing the row wider than .content and squeezing
+   DeltaBadge into a broken layout — the bug this whole pass exists to fix. */
+.headline {
+  flex: 1;
+  min-width: 0;
+}
+
+.headlineDelta {
+  flex-shrink: 0;
+}
+
+/* No bullet marker — the icon already signals "this is a list item," a
+   disc marker next to it would be redundant. Each item is its own flex row
+   (not inline icon+text) so the icon stays pinned to the first line of text
+   even when the text wraps to two or three lines. */
+.insightList {
+  list-style: none;
+  margin: 0 0 var(--space-sm);
+  padding: 0;
+}
+
+.insightListItem {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  margin-bottom: var(--space-sm);
 }
 
-/* Mirrors ForecastChart.module.css's/CsiStatCard.module.css's/
-   PeakActivityChart.module.css's own .tooltipList rule — same icon-led
-   list treatment, a fourth real caller of the same 2-line spacing, still
-   not worth promoting into a shared component (conventions.md). */
-.tooltipList {
-  margin: 4px 0;
-  padding-left: 18px;
+.insightListItem:last-child {
+  margin-bottom: 0;
 }
 
-.tooltipList li {
-  margin-bottom: 4px;
+.insightListIcon {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--text-secondary);
 }
 
 .text {
   display: block;
 }
 
+/* A distinct footer, divided from the primary analysis content above it —
+   secondary information (timestamp, the regenerate action) shouldn't
+   compete visually with the headline/explanation/recommendation. */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm) var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
 .timestamp {
-  display: block;
   font-size: 12px;
-  margin: var(--space-xs) 0;
+  margin-right: auto;
 }
 
 .loading {
   display: flex;
   justify-content: center;
   padding: var(--space-sm) 0;
-}
-
-.regenerateButton {
-  margin-top: 4px;
 }
 
 /* Same badge treatment as AppSidebar.module.css's .brandLogoBadge / logo

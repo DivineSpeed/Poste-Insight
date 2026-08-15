@@ -2,18 +2,32 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthProvider";
+import { MockEventSource } from "../test/mockEventSource";
 import "../i18n";
 import { AppTopbar } from "./AppTopbar";
 
-const { getCurrentUser, logout } = vi.hoisted(() => ({ getCurrentUser: vi.fn(), logout: vi.fn() }));
+const { getCurrentUser, logout, listNotifications } = vi.hoisted(() => ({
+  getCurrentUser: vi.fn(),
+  logout: vi.fn(),
+  listNotifications: vi.fn(),
+}));
 
 vi.mock("../api/auth.api", () => ({
   getCurrentUser,
   login: vi.fn(),
   logout,
   requestPasswordReset: vi.fn(),
+}));
+
+// The bell (rendered inside AppTopbar since Phase 7) fetches its own list
+// on mount and opens a live SSE connection — both need a mock here too,
+// same as any other test rendering a page/layout that includes it.
+vi.mock("../api/notifications.api", () => ({
+  listNotifications,
+  markNotificationAsRead: vi.fn(),
+  markAllNotificationsAsRead: vi.fn(),
 }));
 
 function renderTopbar(initialPath: string) {
@@ -35,6 +49,16 @@ function renderTopbar(initialPath: string) {
     </QueryClientProvider>,
   );
 }
+
+beforeEach(() => {
+  MockEventSource.instances = [];
+  vi.stubGlobal("EventSource", MockEventSource);
+  listNotifications.mockReset().mockResolvedValue({ notifications: [], total: 0, page: 1, pageSize: 10, unreadCount: 0 });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("AppTopbar", () => {
   it("shows the current page's title (looked up from NAV_ITEMS) and the signed-in user's name/role on the avatar", async () => {

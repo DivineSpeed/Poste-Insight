@@ -73,34 +73,43 @@ export function InsightBubble({ officeId, metric, metricLabel, changePercent, in
         ) : insight ? (
           <>
             <div className={styles.headlineRow}>
-              <Text strong>{insight.content.headline}</Text>
-              <DeltaBadge deltaPercent={changePercent} higherIsBetter />
+              <Text strong className={styles.headline}>
+                {insight.content.headline}
+              </Text>
+              <div className={styles.headlineDelta}>
+                <DeltaBadge deltaPercent={changePercent} higherIsBetter />
+              </div>
             </div>
-            <ul className={styles.tooltipList}>
-              <li>
-                <InfoCircleOutlined /> {insight.content.explanation}
+            <ul className={styles.insightList}>
+              <li className={styles.insightListItem}>
+                <InfoCircleOutlined className={styles.insightListIcon} />
+                <span>{insight.content.explanation}</span>
               </li>
-              <li>
-                <CheckCircleOutlined /> {insight.content.recommendation}
+              <li className={styles.insightListItem}>
+                <CheckCircleOutlined className={styles.insightListIcon} />
+                <span>{insight.content.recommendation}</span>
               </li>
             </ul>
-            <Text type="secondary" className={styles.timestamp}>
-              {t("forecasts.insight.generatedAt", { time: formatRelativeTime(insight.lastGeneratedAt) })}
-            </Text>
           </>
         ) : (
           <Text type="secondary" className={styles.text}>
             {t("forecasts.insight.empty")}
           </Text>
         )}
+      </div>
 
+      <div className={styles.footer}>
+        {insight && (
+          <Text type="secondary" className={styles.timestamp}>
+            {t("forecasts.insight.generatedAt", { time: formatRelativeTime(insight.lastGeneratedAt) })}
+          </Text>
+        )}
         <Button
           size="small"
           icon={<ReloadOutlined />}
           loading={regenerateMutation.isPending}
           disabled={insight === undefined}
           onClick={handleRegenerate}
-          className={styles.regenerateButton}
         >
           {/* null (loaded, genuinely empty) is the only state that reads
           "Générer" — undefined (still loading) shouldn't claim there's no

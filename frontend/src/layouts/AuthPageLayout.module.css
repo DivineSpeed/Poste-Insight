@@ -3,19 +3,25 @@
   min-height: 100vh;
 }
 
+/* Same layered recipe as AppSidebar.module.css's .sider background — a
+   radial brand-yellow glow anchored behind the logo badge, a diagonal
+   darkening wash for depth, and a faint tiled diamond lattice (the same
+   45deg motif as the logo/badge, as ambient texture rather than
+   individually scattered accents) — swapped in for the previous
+   gradient-fill + dot-grid + four scattered accent diamonds, which read as
+   two competing decorative systems layered on top of each other. One
+   cohesive treatment, reused verbatim rather than a second, page-specific
+   variant. Glow anchored at 50% 42% (roughly the logo badge's own center
+   in this panel's centered layout) rather than the sidebar's 40px 32px,
+   which was tuned for its own small top-left badge position. */
 .brandPanel {
   flex: 0 0 42%;
   min-width: 420px;
-  /* Subtle diagonal depth instead of a flat fill — both stops derived from
-     the one --brand-navy custom property via color-mix(), so there's still
-     only one edited navy value, not a second hand-picked hex for the
-     gradient. */
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--brand-navy) 100%, white 14%) 0%,
-    var(--brand-navy) 55%,
-    color-mix(in srgb, var(--brand-navy) 100%, black 18%) 100%
-  );
+  background-color: var(--brand-navy);
+  background-image: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--brand-yellow) 16%, transparent) 0%, transparent 55%),
+    linear-gradient(160deg, transparent 0%, rgba(0, 0, 0, 0.22) 100%),
+    repeating-linear-gradient(45deg, transparent, transparent 21px, rgba(255, 255, 255, 0.04) 21px, rgba(255, 255, 255, 0.04) 22px),
+    repeating-linear-gradient(-45deg, transparent, transparent 21px, rgba(255, 255, 255, 0.04) 21px, rgba(255, 255, 255, 0.04) 22px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,61 +29,6 @@
   position: relative;
   overflow: hidden;
   padding: var(--space-xl);
-}
-
-/* Subtle full-panel texture instead of one localized glow — the "dot grid
-   on a brand-color field" pattern common to Stripe/Linear-style panels,
-   fills the whole space evenly rather than clustering interest in one
-   corner. z-index: 0 keeps it strictly behind the logo/diamonds/text. */
-.texture {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.09) 1.5px, transparent 1.5px);
-  background-size: 28px 28px;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* Echoes the logo's own three-diamond calligraphic motif, spread across
-   the panel rather than clustered in one spot — kept fully inside the
-   panel bounds (nothing at a 0%/100% edge) so nothing clips against the
-   viewport or the panel divider. */
-.decorDiamond {
-  position: absolute;
-  background-color: var(--brand-yellow);
-  opacity: 0.16;
-  transform: rotate(45deg);
-  z-index: 0;
-}
-
-.decorDiamond1 {
-  top: 12%;
-  right: 16%;
-  width: 22px;
-  height: 22px;
-}
-
-.decorDiamond2 {
-  bottom: 16%;
-  left: 12%;
-  width: 38px;
-  height: 38px;
-}
-
-.decorDiamond3 {
-  bottom: 30%;
-  left: 22%;
-  width: 16px;
-  height: 16px;
-  opacity: 0.24;
-}
-
-.decorDiamond4 {
-  top: 30%;
-  right: 24%;
-  width: 14px;
-  height: 14px;
-  opacity: 0.2;
 }
 
 /* Diamond frame — same shape/treatment as AppSidebar's own logo badge

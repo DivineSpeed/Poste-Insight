@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { subscribe } from "../../lib/eventBus";
 import { hashPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
 import { resetDatabase } from "../../test/resetDatabase";
@@ -14,11 +15,16 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
+// Recipient resolution and the actual Notification write now live in
+// notification.service.ts (module F), reached via the event bus — this
+// file only proves requestPasswordReset flips the flag/timestamp and
+// publishes the right event, not who ends up notified.
 describe("requestPasswordReset", () => {
-  it("sets the flag + timestamp and notifies every active Admin", async () => {
+  it("sets the flag + timestamp and publishes password_reset.requested", async () => {
     const user = await createTestUser("locked-out@example.com");
-    const admin1 = await createTestUser("admin1@example.com", "ADMIN");
-    const admin2 = await createTestUser("admin2@example.com", "ADMIN");
+
+    const published = vi.fn();
+    subscribe("password_reset.requested", published);
 
     await requestPasswordReset("Locked-Out@Example.com");
 
@@ -26,37 +32,15 @@ describe("requestPasswordReset", () => {
     expect(updated.passwordResetRequested).toBe(true);
     expect(updated.passwordResetRequestedAt).not.toBeNull();
 
-    const notifications = await prisma.notification.findMany({
-      where: { sourceType: "PASSWORD_RESET", sourceId: user.id },
-    });
-    expect(notifications.map((n) => n.recipientUserId).sort()).toEqual([admin1.id, admin2.id].sort());
-    expect(notifications[0]?.message).toContain(user.fullName);
+    expect(published).toHaveBeenCalledWith({ id: user.id, email: user.email, fullName: user.fullName });
   });
 
-  it("doesn't notify a deactivated Admin", async () => {
-    const user = await createTestUser("locked-out@example.com");
-    await prisma.user.create({
-      data: {
-        email: "inactive-admin@example.com",
-        fullName: "Inactive Admin",
-        role: "ADMIN",
-        isActive: false,
-        passwordHash: await hashPassword("irrelevant"),
-      },
-    });
+  it("is a silent no-op for an unknown email — no error, no event published", async () => {
+    const published = vi.fn();
+    subscribe("password_reset.requested", published);
 
-    await requestPasswordReset(user.email);
-
-    expect(await prisma.notification.findMany()).toHaveLength(0);
-  });
-
-  it("is a silent no-op for an unknown email — no error, no state change", async () => {
     await expect(requestPasswordReset("nobody@example.com")).resolves.toBeUndefined();
-    expect(await prisma.notification.findMany()).toHaveLength(0);
-  });
 
-  it("doesn't throw when there are no Admins at all", async () => {
-    const user = await createTestUser("locked-out@example.com");
-    await expect(requestPasswordReset(user.email)).resolves.toBeUndefined();
+    expect(published).not.toHaveBeenCalled();
   });
 });

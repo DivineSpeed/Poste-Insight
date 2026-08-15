@@ -46,4 +46,16 @@ describe("publish/subscribe", () => {
 
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("keeps password_reset.requested and notification.created independent of anomaly.flagged and each other", () => {
+    const passwordResetHandler = vi.fn();
+    const notificationHandler = vi.fn();
+    subscribe("password_reset.requested", passwordResetHandler);
+    subscribe("notification.created", notificationHandler);
+
+    publish("password_reset.requested", { id: "user-1", email: "a@example.com", fullName: "A" });
+
+    expect(passwordResetHandler).toHaveBeenCalledWith({ id: "user-1", email: "a@example.com", fullName: "A" });
+    expect(notificationHandler).not.toHaveBeenCalled();
+  });
 });
