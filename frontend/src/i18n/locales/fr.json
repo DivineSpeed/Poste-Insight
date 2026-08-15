@@ -1,6 +1,10 @@
 {
   "app": {
-    "title": "Poste Insight"
+    "title": "Poste Insight",
+    "footer": {
+      "copyright": "Poste Insight — © {{year}} La Poste Tunisienne",
+      "support": "Support"
+    }
   },
   "common": {
     "paginationTotal": "{{from}}-{{to}} sur {{total}}"
@@ -311,6 +315,7 @@
     "OFFICE_NOT_ALLOWED_FOR_ADMIN": "Un administrateur ne peut pas être rattaché à un bureau.",
     "OFFICE_REQUIRED": "Un bureau est requis pour ce rôle.",
     "OFFICE_NOT_FOUND": "Bureau introuvable.",
+    "ADMIN_PROMOTION_NOT_ALLOWED": "Un gestionnaire de bureau ne peut pas être promu administrateur.",
     "PASSWORD_REVEAL_TOKEN_INVALID": "Ce lien est invalide ou a déjà été utilisé.",
     "PASSWORD_REVEAL_TOKEN_EXPIRED": "Ce lien a expiré.",
     "PASSWORD_REVEAL_SESSION_INVALID": "Cette session a expiré. Contactez votre administrateur pour obtenir un nouveau lien.",

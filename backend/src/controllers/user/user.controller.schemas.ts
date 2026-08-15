@@ -20,13 +20,22 @@ export const listUsersQuerySchema = z.object({
 
 const officeIdField = z.string().min(1).optional();
 
+// No role field — account creation only ever produces an Office Manager
+// (supervisor-directed restriction; see modules.md module B). officeId's
+// requiredness is still enforced the same way it already was
+// (user.service.ts's validateOfficeAssignment), unchanged.
 export const createUserSchema = z.object({
   email: z.string().email(),
   fullName: z.string().trim().min(1),
-  role: z.nativeEnum(USER_ROLE),
   officeId: officeIdField,
 });
 
+// role still accepts both values here (unlike createUserSchema) — an
+// existing Admin's own edit (name change, role submitted unchanged) has to
+// round-trip through this schema. Office-Manager-to-Admin promotion is
+// rejected in user.service.ts's editUser, not at the schema level, since
+// that decision needs the target's *current* role, which this schema alone
+// doesn't have.
 export const editUserSchema = z.object({
   fullName: z.string().trim().min(1),
   role: z.nativeEnum(USER_ROLE),

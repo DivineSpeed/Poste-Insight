@@ -119,6 +119,33 @@ describe("UserDetailDrawer", () => {
     expect(screen.getByText("Bureau Test")).toBeInTheDocument();
   });
 
+  it("locks the role field for an Office Manager — no promotion path", async () => {
+    renderDrawer("u1");
+    await screen.findByText("Jane Doe");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Modifier/ }));
+    await screen.findByLabelText("Nom complet");
+
+    expect(screen.getByLabelText("Rôle")).toBeDisabled();
+  });
+
+  it("leaves the role field editable for an existing Admin (can still demote)", async () => {
+    const adminDetail = {
+      user: { ...SAMPLE_DETAIL.user, role: "ADMIN", officeId: null },
+      activityLog: SAMPLE_DETAIL.activityLog,
+    };
+    getUserDetail.mockResolvedValue(adminDetail);
+    renderDrawer("u1");
+    await screen.findByText("Jane Doe");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Modifier/ }));
+    await screen.findByLabelText("Nom complet");
+
+    expect(screen.getByLabelText("Rôle")).not.toBeDisabled();
+  });
+
   it("regenerates the password from the locked field in edit mode", async () => {
     renderDrawer("u1");
     await screen.findByText("Jane Doe");

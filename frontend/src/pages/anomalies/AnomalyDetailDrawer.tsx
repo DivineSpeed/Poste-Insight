@@ -1,5 +1,5 @@
-import { AlertOutlined, ShopOutlined } from "@ant-design/icons";
-import { Alert, Descriptions, Drawer, Spin, Typography } from "antd";
+import { AlertOutlined, ShopOutlined, WarningOutlined } from "@ant-design/icons";
+import { Descriptions, Drawer, Spin, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { SeverityTag } from "../../components/SeverityTag";
 import { useAnomaly } from "../../hooks/useAnomalies";
@@ -81,18 +81,18 @@ function DrawerBody({ anomalyId }: { anomalyId: string }) {
       omit-entirely version once real generated output showed a bare gap
       read as broken/missing rather than "nothing found here"). Muted Text
       for the empty case, same established pattern as noDetails below —
-      keeps it visually distinct from the found-a-pattern Alert instead of
-      both states looking like the same blue info banner. */}
+      keeps it visually distinct from the found-a-pattern card instead of
+      both states looking the same. */}
       {anomaly.patternInsight ? (
-        <Alert
-          className={styles.patternInsight}
-          type="info"
-          showIcon
-          message={t("anomalies.detail.patternInsightTitle")}
-          description={anomaly.patternInsight}
-        />
+        <div className={styles.patternInsightCard}>
+          <div className={styles.patternInsightHeader}>
+            <WarningOutlined className={styles.patternInsightIcon} />
+            <Text strong>{t("anomalies.detail.patternInsightTitle")}</Text>
+          </div>
+          <Text>{anomaly.patternInsight}</Text>
+        </div>
       ) : (
-        <Text type="secondary" className={styles.patternInsight}>
+        <Text type="secondary" className={styles.noPatternInsight}>
           {t("anomalies.detail.noPatternInsight")}
         </Text>
       )}

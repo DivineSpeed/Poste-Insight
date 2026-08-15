@@ -1,5 +1,6 @@
 import { Layout } from "antd";
 import { Outlet } from "react-router-dom";
+import { AppFooter } from "./AppFooter";
 import { AppSidebar } from "./AppSidebar";
 import { AppTopbar } from "./AppTopbar";
 import styles from "./AppShell.module.css";
@@ -16,6 +17,7 @@ export function AppShell() {
         <Layout.Content className={styles.content}>
           <Outlet />
         </Layout.Content>
+        <AppFooter />
       </Layout>
     </Layout>
   );

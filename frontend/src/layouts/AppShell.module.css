@@ -1,8 +1,24 @@
+/* Fixed to the viewport (not min-height) — AppTopbar/AppFooter sit outside
+   the scrolling region entirely as ordinary flex-column siblings, always
+   visible by construction, rather than depending on position: sticky to
+   catch up once the page happens to be scrolled far enough. A min-height
+   shell let the whole document scroll as one piece, which meant a sticky
+   bottom-anchored footer only engaged once a (frequently taller-than-
+   viewport, chart/card-heavy) page was scrolled all the way down — on
+   first load it sat below the fold, invisible until the user scrolled to
+   the very end. */
 .shell {
-  min-height: 100vh;
+  height: 100vh;
 }
 
+/* flex: 1 (fill the remaining column height between AppTopbar and
+   AppFooter) + min-height: 0 (the standard flexbox fix — a flex item
+   otherwise defaults to min-height: auto, which lets it grow to fit its
+   content instead of actually respecting overflow-y) are what make this
+   the one真 scrolling region instead of the whole page. */
 .content {
+  flex: 1;
+  min-height: 0;
   padding: var(--space-lg);
   background: var(--surface-page);
   overflow-y: auto;

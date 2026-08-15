@@ -133,10 +133,11 @@ export async function listUsers(
 export interface CreateUserInput {
   email: string;
   fullName: string;
-  role: UserRole;
   officeId?: string | null;
 }
 
+// Account creation only ever produces an Office Manager (supervisor-
+// directed restriction, modules.md module B) — no role param to accept.
 export async function createUser(input: CreateUserInput): Promise<PublicUser> {
   const email = normalizeEmail(input.email);
 
@@ -145,13 +146,13 @@ export async function createUser(input: CreateUserInput): Promise<PublicUser> {
     throw new AppError(409, ERROR_CODES.EMAIL_IN_USE, "This email is already in use");
   }
 
-  const officeId = await validateOfficeAssignment(input.role, input.officeId);
+  const officeId = await validateOfficeAssignment("OFFICE_MANAGER", input.officeId);
 
   const password = generatePassword();
   const passwordHash = await hashPassword(password);
 
   const user = await prisma.user.create({
-    data: { email, fullName: input.fullName, role: input.role, officeId, passwordHash },
+    data: { email, fullName: input.fullName, role: "OFFICE_MANAGER", officeId, passwordHash },
     select: USER_PUBLIC_SELECT,
   });
 
@@ -180,6 +181,15 @@ export interface EditUserInput {
 
 export async function editUser(id: string, input: EditUserInput, actingUserId: string): Promise<PublicUser> {
   const currentUser = await findUserOrThrow(id);
+
+  // Supervisor-directed restriction (modules.md module B): an Office
+  // Manager can never become an Admin, via Create or Edit. An existing
+  // Admin submitting role unchanged (still "ADMIN") isn't a promotion, so
+  // it isn't blocked here — only the OFFICE_MANAGER -> ADMIN transition is.
+  if (currentUser.role === "OFFICE_MANAGER" && input.role === "ADMIN") {
+    throw new AppError(400, ERROR_CODES.ADMIN_PROMOTION_NOT_ALLOWED, "Office Manager accounts can't be promoted to Admin");
+  }
+
   const officeId = await validateOfficeAssignment(input.role, input.officeId);
 
   // A role change away from ADMIN removes that account's admin privileges

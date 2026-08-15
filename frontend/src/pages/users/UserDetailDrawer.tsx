@@ -163,6 +163,7 @@ function DrawerBody({ userId }: { userId: string }) {
                   form={form}
                   mode="edit"
                   email={user.email}
+                  initialRole={user.role}
                   onRegeneratePassword={handleRegeneratePassword}
                   regeneratingPassword={resetPasswordMutation.isPending}
                 />

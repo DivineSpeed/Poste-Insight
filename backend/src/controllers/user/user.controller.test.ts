@@ -65,14 +65,16 @@ describe("user management lifecycle (Admin)", () => {
     await resetDatabase();
     await createUserInDb("admin@example.com", "ADMIN");
     adminCookie = await loginCookie("admin@example.com");
+    await prisma.office.create({ data: { id: "office-1", name: "Bureau Test", region: "Tunis" } });
   });
 
   it("creates, views, edits, deactivates/reactivates, force-logs-out, resets password, and deletes a user", async () => {
     const createResponse = await request(app)
       .post("/users")
       .set("Cookie", adminCookie)
-      .send({ email: "lifecycle@example.com", fullName: "Lifecycle User", role: "ADMIN" });
+      .send({ email: "lifecycle@example.com", fullName: "Lifecycle User", officeId: "office-1" });
     expect(createResponse.status).toBe(201);
+    expect(createResponse.body.data.user.role).toBe("OFFICE_MANAGER");
     const userId = createResponse.body.data.user.id as string;
 
     const detailResponse = await request(app).get(`/users/${userId}`).set("Cookie", adminCookie);
@@ -82,7 +84,7 @@ describe("user management lifecycle (Admin)", () => {
     const editResponse = await request(app)
       .patch(`/users/${userId}`)
       .set("Cookie", adminCookie)
-      .send({ fullName: "Renamed User", role: "ADMIN" });
+      .send({ fullName: "Renamed User", role: "OFFICE_MANAGER", officeId: "office-1" });
     expect(editResponse.status).toBe(200);
     expect(editResponse.body.data.user.fullName).toBe("Renamed User");
 
@@ -126,5 +128,31 @@ describe("user management lifecycle (Admin)", () => {
     const response = await request(app).delete(`/users/${self?.id}`).set("Cookie", adminCookie);
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("CANNOT_ACT_ON_SELF");
+  });
+
+  it("ignores a role field sent in the create request body — always creates an Office Manager", async () => {
+    const response = await request(app)
+      .post("/users")
+      .set("Cookie", adminCookie)
+      .send({ email: "sneaky@example.com", fullName: "Sneaky", officeId: "office-1", role: "ADMIN" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.user.role).toBe("OFFICE_MANAGER");
+  });
+
+  it("rejects promoting an Office Manager to Admin via the edit route", async () => {
+    const managerResponse = await request(app)
+      .post("/users")
+      .set("Cookie", adminCookie)
+      .send({ email: "manager@example.com", fullName: "Manager", officeId: "office-1" });
+    const managerId = managerResponse.body.data.user.id as string;
+
+    const response = await request(app)
+      .patch(`/users/${managerId}`)
+      .set("Cookie", adminCookie)
+      .send({ fullName: "Manager", role: "ADMIN" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("ADMIN_PROMOTION_NOT_ALLOWED");
   });
 });

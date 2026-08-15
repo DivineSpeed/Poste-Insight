@@ -14,6 +14,8 @@ interface UserFormFieldsProps {
   mode: "create" | "edit";
   /** edit mode only: the account's current (locked, non-editable) email, shown for a complete field set — see changelog.md. */
   email?: string;
+  /** edit mode only: the account's role *before* this edit — an Office Manager's role field is locked (no promotion path), an Admin's stays fully editable (can still demote). See user.service.ts's editUser. */
+  initialRole?: UserRole;
   /** edit mode only: wired to the real reset-password action, replacing the old standalone button. */
   onRegeneratePassword?: () => void;
   regeneratingPassword?: boolean;
@@ -24,18 +26,30 @@ interface UserFormFieldsProps {
 // UserDetailDrawer's inline edit mode so the Zod-validated field logic,
 // the region-grouped office picker, and the locked-field treatment all
 // exist in exactly one place, not duplicated per form — see
-// conventions.md's Ant Design form conventions section. editUserSchema's
-// fullName/role/officeId rules are identical to createUserSchema's
-// (verified against user.controller.schemas.ts — only email is
-// create-only), so both modes validate those three fields against the one
-// schema. Email/password are never part of an edit submission (not
-// registered as form fields there — see PasswordField and the plain
-// disabled Input below), matching the backend: neither is ever
-// admin-settable after creation.
-export function UserFormFields({ form, mode, email, onRegeneratePassword, regeneratingPassword }: UserFormFieldsProps) {
+// conventions.md's Ant Design form conventions section. fullName/officeId
+// validate against editUserSchema in both modes (createUserSchema's own
+// rules for those two fields are identical — only email and role differ
+// between the two, and role is create-mode-absent now, see below). Email/
+// password are never part of an edit submission (not registered as form
+// fields there — see PasswordField and the plain disabled Input below),
+// matching the backend: neither is ever admin-settable after creation.
+//
+// No role field in create mode at all — account creation only ever
+// produces an Office Manager (supervisor-directed restriction, see
+// modules.md module B), so there's no real choice to present. officeId is
+// unconditionally required there instead of gated on a role selection.
+export function UserFormFields({ form, mode, email, initialRole, onRegeneratePassword, regeneratingPassword }: UserFormFieldsProps) {
   const { t } = useTranslation();
   const { data: officeGroups, isLoading: officesLoading } = useOfficesGroupedByRegion();
   const role = Form.useWatch<UserRole | undefined>("role", form);
+  const showOfficeField = mode === "create" || role === USER_ROLE.OFFICE_MANAGER;
+  // An Office Manager can never become an Admin (Create or Edit) — the
+  // Select is disabled rather than hidden so the field stays visible and
+  // consistent between the two edit cases; disabled AntD fields still
+  // submit their current value, so this never blocks the (unchanged) role
+  // requirement itself. Same "avoid an avoidable failed request" reasoning
+  // ConfirmAction's self-row guarding already applies elsewhere.
+  const roleFieldLocked = mode === "edit" && initialRole === USER_ROLE.OFFICE_MANAGER;
 
   const officeSelectOptions = officeGroups.map((group) => ({
     label: group.label,
@@ -67,13 +81,16 @@ export function UserFormFields({ form, mode, email, onRegeneratePassword, regene
       >
         <Input prefix={<UserOutlined />} autoComplete="off" />
       </Form.Item>
-      <Form.Item name="role" label={t("users.form.role")} rules={[{ required: true, message: t("validation.required") }]}>
-        <Select
-          prefix={<TeamOutlined />}
-          options={Object.values(USER_ROLE).map((value) => ({ label: t(`users.role.${value}`), value }))}
-        />
-      </Form.Item>
-      {role === USER_ROLE.OFFICE_MANAGER && (
+      {mode === "edit" && (
+        <Form.Item name="role" label={t("users.form.role")} rules={[{ required: true, message: t("validation.required") }]}>
+          <Select
+            prefix={<TeamOutlined />}
+            disabled={roleFieldLocked}
+            options={Object.values(USER_ROLE).map((value) => ({ label: t(`users.role.${value}`), value }))}
+          />
+        </Form.Item>
+      )}
+      {showOfficeField && (
         <Form.Item
           name="officeId"
           label={t("users.form.office")}

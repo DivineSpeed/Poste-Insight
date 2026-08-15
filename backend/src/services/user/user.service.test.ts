@@ -93,59 +93,42 @@ describe("listUsers", () => {
 });
 
 describe("createUser", () => {
-  it("creates an Admin with no office, storing a real password hash but only ever emailing a reveal link", async () => {
-    const user = await createUser({ email: "New.Admin@Example.com", fullName: "New Admin", role: "ADMIN" });
+  it("always creates an Office Manager assigned to a real office, emailing a reveal link rather than the password", async () => {
+    const office = await createTestOffice();
 
-    expect(user.email).toBe("new.admin@example.com");
-    expect(user.officeId).toBeNull();
+    const user = await createUser({ email: "New.Manager@Example.com", fullName: "New Manager", officeId: office.id });
+
+    expect(user.email).toBe("new.manager@example.com");
+    expect(user.role).toBe("OFFICE_MANAGER");
+    expect(user.officeId).toBe(office.id);
 
     const raw = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(raw.passwordHash).toEqual(expect.any(String));
 
-    const message = await latestMailpitMessageTo("new.admin@example.com");
+    const message = await latestMailpitMessageTo("new.manager@example.com");
     expect(message.Subject).toBe("Votre compte Poste Insight a été créé");
     expect(message.Text).toContain(REVEAL_URL_PREFIX);
     expect(message.Text).not.toContain(raw.passwordHash);
   });
 
-  it("creates an office manager assigned to a real office", async () => {
-    const office = await createTestOffice();
-
-    const user = await createUser({
-      email: "manager@example.com",
-      fullName: "New Manager",
-      role: "OFFICE_MANAGER",
-      officeId: office.id,
-    });
-
-    expect(user.officeId).toBe(office.id);
-  });
-
   it("rejects a duplicate email", async () => {
     await createTestUser({ email: "taken@example.com" });
 
-    await expect(
-      createUser({ email: "taken@example.com", fullName: "Someone", role: "ADMIN" }),
-    ).rejects.toMatchObject({ statusCode: 409 });
+    await expect(createUser({ email: "taken@example.com", fullName: "Someone" })).rejects.toMatchObject({
+      statusCode: 409,
+    });
   });
 
-  it("rejects an Admin with an office assigned", async () => {
-    const office = await createTestOffice();
-
-    await expect(
-      createUser({ email: "a@example.com", fullName: "A", role: "ADMIN", officeId: office.id }),
-    ).rejects.toMatchObject({ statusCode: 400, code: "OFFICE_NOT_ALLOWED_FOR_ADMIN" });
+  it("rejects with no office assigned", async () => {
+    await expect(createUser({ email: "m@example.com", fullName: "M" })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "OFFICE_REQUIRED",
+    });
   });
 
-  it("rejects an office manager with no office", async () => {
+  it("rejects an office that doesn't exist", async () => {
     await expect(
-      createUser({ email: "m@example.com", fullName: "M", role: "OFFICE_MANAGER" }),
-    ).rejects.toMatchObject({ statusCode: 400, code: "OFFICE_REQUIRED" });
-  });
-
-  it("rejects an office manager assigned to a non-existent office", async () => {
-    await expect(
-      createUser({ email: "m@example.com", fullName: "M", role: "OFFICE_MANAGER", officeId: "no-such-office" }),
+      createUser({ email: "m@example.com", fullName: "M", officeId: "no-such-office" }),
     ).rejects.toMatchObject({ statusCode: 404, code: "OFFICE_NOT_FOUND" });
   });
 
@@ -156,7 +139,8 @@ describe("createUser", () => {
     // is what's under test conceptually. Covered concretely by createUser
     // succeeding above even though nothing here awaits mail delivery
     // before returning.
-    const user = await createUser({ email: "resilient@example.com", fullName: "R", role: "ADMIN" });
+    const office = await createTestOffice();
+    const user = await createUser({ email: "resilient@example.com", fullName: "R", officeId: office.id });
     expect(user.id).toEqual(expect.any(String));
   });
 });
@@ -191,6 +175,38 @@ describe("editUser", () => {
     await expect(
       editUser("no-such-id", { fullName: "X", role: "ADMIN" }, "some-actor-id"),
     ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("blocks promoting an Office Manager to Admin", async () => {
+    const actor = await createTestUser({ email: "actor@example.com", role: "ADMIN" });
+    const manager = await createTestUser({ email: "manager@example.com" });
+
+    await expect(
+      editUser(manager.id, { fullName: manager.fullName, role: "ADMIN" }, actor.id),
+    ).rejects.toMatchObject({ statusCode: 400, code: "ADMIN_PROMOTION_NOT_ALLOWED" });
+  });
+
+  it("doesn't block an edit that leaves an Office Manager's role unchanged", async () => {
+    const office = await createTestOffice();
+    const actor = await createTestUser({ email: "actor@example.com", role: "ADMIN" });
+    const manager = await createTestUser({ email: "manager@example.com", officeId: office.id });
+
+    const updated = await editUser(
+      manager.id,
+      { fullName: "Renamed Manager", role: "OFFICE_MANAGER", officeId: office.id },
+      actor.id,
+    );
+    expect(updated.fullName).toBe("Renamed Manager");
+  });
+
+  it("rejects an office assigned to a role change that stays Admin", async () => {
+    const office = await createTestOffice();
+    const actor = await createTestUser({ email: "actor@example.com", role: "ADMIN" });
+    const admin = await createTestUser({ email: "admin@example.com", role: "ADMIN" });
+
+    await expect(
+      editUser(admin.id, { fullName: admin.fullName, role: "ADMIN", officeId: office.id }, actor.id),
+    ).rejects.toMatchObject({ statusCode: 400, code: "OFFICE_NOT_ALLOWED_FOR_ADMIN" });
   });
 
   it("blocks an Admin from downgrading their own role away from Admin", async () => {
