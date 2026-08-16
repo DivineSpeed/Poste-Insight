@@ -38,12 +38,9 @@ async function findUserOrThrow(id: string): Promise<User> {
   return user;
 }
 
-// Guards against the three ways an Admin action could lock everyone out
-// permanently (no self-signup, hard delete, no restore) — confirmed with
-// the user before building this, since none of this is specified in the
-// docs. Covers deactivate/force-logout/delete, and editUser's role
-// downgrade away from ADMIN (functionally equivalent to the other three
-// for lockout purposes, added on review).
+// Guards against the ways an Admin action could lock everyone out permanently (no self-signup,
+// hard delete, no restore) — covers deactivate/force-logout/delete, and editUser's role downgrade
+// away from ADMIN (functionally equivalent to the other three for lockout purposes).
 function assertNotSelf(actingUserId: string, targetUserId: string, action: string): void {
   if (actingUserId === targetUserId) {
     throw new AppError(400, ERROR_CODES.CANNOT_ACT_ON_SELF, `You can't ${action} your own account`);
@@ -156,13 +153,11 @@ export async function createUser(input: CreateUserInput): Promise<PublicUser> {
     select: USER_PUBLIC_SELECT,
   });
 
-  // The generated password above is never shown or emailed — it's a real,
-  // login-capable credential from the moment the account exists (no
-  // pending/unactivated state), but nobody actually learns it until the
-  // reveal link below is redeemed, which overwrites it with a fresh one
-  // (regeneratePassword, the same mechanism resetPassword uses) and shows
-  // *that* one instead. The account is durably created either way — a
-  // flaky mail server shouldn't roll back a real DB write.
+  // The generated password above is never shown or emailed — it's a real, login-capable
+  // credential from the moment the account exists, but nobody learns it until the reveal link
+  // below is redeemed, which overwrites it with a fresh one and shows that one instead. The
+  // account is durably created either way — a flaky mail server shouldn't roll back a real DB
+  // write.
   try {
     const token = await issueRevealToken(user.id);
     await sendAccountCreatedEmail(user.email, user.fullName, buildRevealUrl(token));
@@ -237,11 +232,9 @@ export async function forceLogout(id: string, actingUserId: string): Promise<Pub
   });
 }
 
-// The actual generate+hash+update mechanics, shared by createUser's initial
-// (never-shown) password and by the reveal-token redemption flow
-// (controllers/passwordReveal/passwordReveal.controller.ts) — the one place
-// a password is ever actually regenerated. No email here; the caller owns
-// what happens with the plaintext.
+// The actual generate+hash+update mechanics, shared by createUser's initial (never-shown)
+// password and by the reveal-token redemption flow — the one place a password is ever actually
+// regenerated. No email here; the caller owns what happens with the plaintext.
 export async function regeneratePassword(id: string): Promise<{ user: PublicUser; password: string }> {
   await findUserOrThrow(id);
 
@@ -257,13 +250,11 @@ export async function regeneratePassword(id: string): Promise<{ user: PublicUser
   return { user, password };
 }
 
-// The Admin-triggered "Reset password" action (Users list) — no longer
-// regenerates immediately. It emails a reveal link (same mechanism as
-// account creation); the password itself only changes once that link is
-// redeemed. passwordResetRequested is cleared here, at the Admin's own
-// trigger, not deferred to redemption — the flag tracks whether an Admin
-// has acted, and a link that later expires unused doesn't mean the Admin
-// didn't already respond.
+// The Admin-triggered "Reset password" action — emails a reveal link (same mechanism as account
+// creation) rather than regenerating the password immediately; the password only changes once
+// that link is redeemed. passwordResetRequested is cleared here, at the Admin's own trigger, not
+// deferred to redemption — the flag tracks whether an Admin has acted, and a link that later
+// expires unused doesn't mean the Admin didn't respond.
 export async function resetPassword(id: string): Promise<PublicUser> {
   const user = await findUserOrThrow(id);
 

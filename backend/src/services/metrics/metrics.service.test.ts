@@ -341,12 +341,9 @@ describe("computeDelta", () => {
 });
 
 describe("computePredictedChangeSignal", () => {
-  // Dates computed relative to "now" (CLAUDE.md §5) rather than typed as
-  // literals — the signal itself is relative to today, so a hardcoded date
-  // fixture would go stale. Rolling PREDICTION_DAILY_WINDOW_DAYS window on
-  // both sides (Phase 3C — revised from a calendar-month comparison after
-  // live testing showed that comparing raw sums across months of different
-  // lengths is a built-in few-percent skew unrelated to any real trend).
+  // Dates computed relative to "now" rather than typed as literals — the signal itself is
+  // relative to today, so a hardcoded date fixture would go stale. Rolling
+  // PREDICTION_DAILY_WINDOW_DAYS window on both sides, not a calendar-month comparison.
   const today = new Date();
   const forecastFrom = formatDateOnly(today);
   const forecastTo = formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1));

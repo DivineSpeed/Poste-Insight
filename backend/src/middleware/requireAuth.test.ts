@@ -1,7 +1,6 @@
-// Needed here even though app.ts also imports it — Vitest gives each test
-// file its own isolated module registry, so this file's own bare
-// express() instance (deliberately not going through createApp()) doesn't
-// inherit app.ts's patch unless it's imported here too.
+// Needed here even though app.ts also imports it — Vitest isolates each test file's module
+// registry, so this file's own bare express() instance doesn't inherit app.ts's patch unless
+// imported here too.
 import "express-async-errors";
 import cookieParser from "cookie-parser";
 import express from "express";
@@ -88,9 +87,8 @@ describe("requireAuth", () => {
     expect(response.status).toBe(401);
   });
 
-  // The core property modules.md module A calls out explicitly: bumping
-  // sessionVersion (deactivation, force-logout) invalidates an
-  // already-issued token immediately, not just future logins.
+  // Bumping sessionVersion (deactivation, force-logout) invalidates an already-issued token
+  // immediately, not just future logins.
   it("rejects a token whose sessionVersion no longer matches the user's current one", async () => {
     const user = await createTestUser();
     const token = issueToken({ sub: user.id, role: user.role, sv: user.sessionVersion });

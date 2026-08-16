@@ -7,15 +7,10 @@ export interface SseConnection {
   close(): void;
 }
 
-// Generic SSE connection handling — sets the required headers, formats
-// events, and keeps the connection alive with a periodic heartbeat comment
-// (an SSE connection can otherwise idle-timeout through a browser/proxy
-// during a quiet period with no real events). Domain-specific concerns
-// (which event-bus topic to subscribe to, per-user filtering) belong to the
-// caller (e.g. anomaly.controller.ts's subscribeToLiveUpdates) — this stays
-// reusable for any future SSE endpoint (module F's Notification delivery,
-// Sprint 3's US-16) rather than being anomaly-specific, even though today's
-// only caller is Anomaly Alerts.
+// Generic SSE connection handling — sets headers, formats events, and keeps the connection alive
+// via a periodic heartbeat comment (an idle SSE connection can otherwise time out through a
+// browser/proxy). Domain-specific concerns (which event-bus topic, per-user filtering) stay with
+// the caller, keeping this reusable for any SSE endpoint rather than anomaly-specific.
 export function openSseConnection(res: Response): SseConnection {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",

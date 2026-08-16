@@ -4,9 +4,8 @@ import { requireAuth } from "../middleware/requireAuth";
 
 export const anomaliesRouter = Router();
 
-// requireAuth only, no requireRole — both Admin and Office Manager consult
-// anomaly alerts (module E), each scoped differently by the controller
-// itself rather than gated at the router level.
+// requireAuth only, no requireRole — both Admin and Office Manager consult anomaly alerts, each
+// scoped differently by the controller itself rather than gated at the router level.
 anomaliesRouter.use(requireAuth);
 
 // /stream mounted before /:id — otherwise Express would match "stream" as

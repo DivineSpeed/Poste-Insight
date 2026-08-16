@@ -1,28 +1,19 @@
-// Copies backend/src/controllers/**/*.controller.schemas.ts files that are
-// genuinely dependency-free (zod only, or zod + this package's own
-// generated enums.generated.ts — never @prisma/client directly, see
-// user.controller.schemas.ts's own import comment) into
-// frontend/src/api/schemas/, so the frontend validates the exact same rules
-// the backend does instead of re-implementing them by hand.
-// implementation-plan.md's locked "Validation: Zod" decision applies
-// project-wide, not backend-only — Ant Design's own `rules` DSL would be a
-// second, parallel validation vocabulary, not a reason to skip Zod.
+// Copies backend/src/controllers/**/*.controller.schemas.ts files that are genuinely
+// dependency-free (zod only, or zod + this package's own generated enums.generated.ts — never
+// @prisma/client directly) into frontend/src/api/schemas/, so the frontend validates the exact
+// same rules the backend does instead of re-implementing them by hand.
 //
-// A verbatim copy plus a small, explicit import-path rewrite (only
-// enums.generated's relative path differs between the two locations — zod
-// itself needs no rewrite, it's a real dependency of both packages). NOT a
-// general AST-based transform: the set of files and the one rewrite they
-// need are both known and listed explicitly below, which stays simple and
-// auditable as long as that set stays small. Revisit (a real per-file
-// import-parsing step, or a shared package) if it ever doesn't.
+// A verbatim copy plus a small, explicit import-path rewrite (only enums.generated's relative
+// path differs between the two locations). NOT a general AST-based transform: the set of files
+// and the one rewrite they need are both known and listed explicitly below, which stays simple
+// and auditable as long as that set stays small. Revisit if it ever doesn't.
 //
-// Run this one on the HOST, same reason as generate-enums.ts (the backend
-// container can't see frontend/ at all — see that script's header).
+// Run this one on the HOST, same reason as generate-enums.ts (the backend container can't see
+// frontend/ at all).
 //
-// A new *.controller.schemas.ts file that's genuinely dependency-free needs
-// a line added below — there's no way to discover "which controller
-// schemas are shareable" generically, that's a judgment call made once per
-// file, same as deciding whether a file belongs in Centralized values.
+// A new *.controller.schemas.ts file that's genuinely dependency-free needs a line added below —
+// there's no way to discover "which controller schemas are shareable" generically, that's a
+// judgment call made once per file.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

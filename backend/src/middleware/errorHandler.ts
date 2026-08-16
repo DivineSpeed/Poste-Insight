@@ -13,11 +13,8 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
 
-  // First controller (auth.controller.ts) validating a request body with
-  // Zod directly (`schema.parse(req.body)`) rather than an AppError —
-  // centralized here rather than every controller catching its own
-  // ZodError, same "controllers never hand-format an error response"
-  // reasoning conventions.md already applies to AppError.
+  // A controller validating a request body via `schema.parse(req.body)` throws a raw ZodError
+  // rather than an AppError — centralized here rather than every controller catching its own.
   if (err instanceof ZodError) {
     res.status(400).json({
       success: false,

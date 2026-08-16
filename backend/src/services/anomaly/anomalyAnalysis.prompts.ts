@@ -1,13 +1,11 @@
 import type { Anomaly } from "@prisma/client";
 import { PATTERN_HISTORY_WINDOW_DAYS } from "./anomaly.constants";
 
-// French: the AI-generated description/pattern-insight is user-facing
-// product copy, same as every other UI string — implementation-plan.md's
-// locked "French only for this project's scope" isn't a frontend-only rule.
-// anomaly_score is deliberately never included here — modules.md/module H
-// are explicit that severity is NOT derived from anomaly_score (statistical
-// unusualness vs. business risk are different things); only `details` (and,
-// for the pattern-insight, recent history) should ever influence it.
+// French: the AI-generated description/pattern-insight is user-facing product copy, same as
+// every other UI string — the locked "French only" decision isn't a frontend-only rule.
+// anomaly_score is deliberately never included here — severity is NOT derived from anomaly_score
+// (statistical unusualness vs. business risk are different things); only `details` (and recent
+// history, for the pattern insight) should ever influence it.
 export const ANOMALY_ANALYSIS_SYSTEM_PROMPT = `Tu es un analyste des opérations pour La Poste Tunisienne. On te donne les détails
 bruts d'une anomalie opérationnelle détectée par un modèle de détection statistique, ainsi que
 l'historique récent des anomalies de ce même bureau de poste. Réponds uniquement avec un objet JSON

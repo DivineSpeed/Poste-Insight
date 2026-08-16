@@ -1,11 +1,9 @@
 import { env } from "../../config/env";
 
-// Distinguishes "the BI/ML API itself is the problem" (unreachable, or
-// responded with an error status) from an unrelated failure elsewhere in a
-// caller's own request (e.g. a DB error mid-upsert) — US-17's manual
-// trigger (dataRefresh.service.ts) catches specifically this type to decide
-// BI_API_UNREACHABLE vs letting anything else fall through to the generic
-// INTERNAL_ERROR path (conventions.md's Error handling section).
+// Distinguishes "the BI/ML API itself is the problem" (unreachable, or responded with an error
+// status) from an unrelated failure elsewhere in a caller's own request (e.g. a DB error
+// mid-upsert) — the manual data-refresh trigger catches specifically this type to decide
+// BI_API_UNREACHABLE vs letting anything else fall through to the generic INTERNAL_ERROR path.
 export class BiApiUnreachableError extends Error {}
 
 // Shared low-level transport for every BI/ML API call — auth header, status

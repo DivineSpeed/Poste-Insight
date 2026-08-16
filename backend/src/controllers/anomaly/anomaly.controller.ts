@@ -9,10 +9,9 @@ import { openSseConnection } from "../../lib/sse";
 import * as anomalyService from "../../services/anomaly/anomaly.service";
 import { listAnomaliesQuerySchema } from "./anomaly.controller.schemas";
 
-// Prisma's Decimal (anomalyScore) serializes to a string via decimal.js's
-// own toJSON(), not a number — every response leaving this controller
-// (list, detail, and the live stream) converts it explicitly rather than
-// leaking that wire-format surprise to the frontend.
+// Prisma's Decimal (anomalyScore) serializes to a string via decimal.js's own toJSON(), not a
+// number — every response leaving this controller converts it explicitly rather than leaking
+// that wire-format surprise to the frontend.
 function toAnomalyResponse(anomaly: Anomaly) {
   return { ...anomaly, anomalyScore: anomaly.anomalyScore.toNumber() };
 }
@@ -36,10 +35,9 @@ export async function detail(req: Request, res: Response): Promise<void> {
   res.json({ success: true, data: { anomaly: toAnomalyResponse(anomaly) } });
 }
 
-// Module E: the live-updating anomaly list — subscribes this one
-// connection to the anomaly.flagged event-bus topic (module F) and streams
-// each event over SSE, scoped the same way list/detail are (an Office
-// Manager only ever receives their own office's anomalies).
+// The live-updating anomaly list — subscribes this one connection to the anomaly.flagged
+// event-bus topic and streams each event over SSE, scoped the same way list/detail are (an
+// Office Manager only ever receives their own office's anomalies).
 export function stream(req: Request, res: Response): void {
   const user = requireUser(req);
   const officeId = user.role === "OFFICE_MANAGER" ? user.officeId : null;

@@ -1,11 +1,9 @@
 import pino from "pino";
 import { env } from "../config/env";
 
-// Single logger instance for the whole backend — application code imports
-// this, never `console.*` directly (same "goes through one centralized
-// thing" pattern as `env`/`prisma`). Pretty-printed in development/test for
-// a human to read in `docker compose logs`; plain structured JSON in
-// production, since that's the shape a future log aggregator would want.
+// Single logger instance — application code imports this, never `console.*` directly. Pretty-
+// printed outside production for `docker compose logs`; plain structured JSON in production, the
+// shape a log aggregator would want.
 export const logger = pino({
   level: env.LOG_LEVEL,
   transport:

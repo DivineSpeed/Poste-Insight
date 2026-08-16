@@ -1,7 +1,6 @@
 import { z } from "zod";
-// Not @prisma/client's own UserRole — this file is copied to the frontend
-// verbatim by generate-frontend-schemas.ts, so it uses the Prisma-free
-// generated mirror instead. See conventions.md's Centralized values table.
+// Not @prisma/client's own UserRole — this file is copied to the frontend verbatim, so it uses
+// the Prisma-free generated mirror instead.
 import { USER_ROLE } from "../../lib/enums.generated";
 
 export const listUsersQuerySchema = z.object({
@@ -20,9 +19,8 @@ export const listUsersQuerySchema = z.object({
 
 const officeIdField = z.string().min(1).optional();
 
-// No role field — account creation only ever produces an Office Manager
-// (supervisor-directed restriction; see modules.md module B). officeId's
-// requiredness is still enforced the same way it already was
+// No role field — account creation only ever produces an Office Manager (supervisor-directed
+// restriction). officeId's requiredness is still enforced the same way it already was
 // (user.service.ts's validateOfficeAssignment), unchanged.
 export const createUserSchema = z.object({
   email: z.string().email(),

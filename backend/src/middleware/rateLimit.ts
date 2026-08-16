@@ -12,20 +12,16 @@ function rateLimitedResponse(_req: Request, res: Response): void {
   });
 }
 
-// Exported standalone so it's unit-testable without spinning up Express —
-// normalizes an email the same way regardless of casing/whitespace, so
+// Exported standalone so it's unit-testable without spinning up Express — normalizes an email so
 // "a@b.com" and " A@B.com " share one rate-limit bucket.
 export function emailRateLimitKey(req: Request): string {
   const email = (req.body as { email?: unknown } | undefined)?.email;
   return typeof email === "string" ? email.trim().toLowerCase() : "unknown";
 }
 
-// Two independent limiters (IP-keyed default, email-keyed custom) — cap
-// per modules.md module A's "per email/IP" login rate limiting; either one
-// tripping blocks the request. Only failed attempts count
-// (skipSuccessfulRequests), so repeated legitimate logins never erode the
-// budget. In-memory store, matching this project's single-backend-instance
-// architecture (same reasoning as the in-process event bus in module F).
+// Two independent limiters (IP-keyed, email-keyed) — either tripping blocks the request. Only
+// failed attempts count (skipSuccessfulRequests), so repeated legitimate logins never erode the
+// budget. In-memory store, matching this project's single-backend-instance architecture.
 export const loginRateLimitByIp = rateLimit({
   windowMs: WINDOW_MS,
   limit: MAX_ATTEMPTS,

@@ -5,11 +5,9 @@ import { llmQueue } from "../../lib/llmQueue";
 import { prisma } from "../../lib/prisma";
 import { analyzeAnomaly } from "./anomalyAnalysis.service";
 
-// Guards against re-enqueuing an anomaly that's still being processed —
-// jobs/anomaliesPoll.job.ts (after each poll tick) and
-// anomalyAnalysisSweep.job.ts (the stale-retry sweep) both enqueue
-// independently, and without this a row still legitimately sitting in the
-// queue would get a second, duplicate LLM call queued for it.
+// Guards against re-enqueuing an anomaly that's still being processed — the poll job and the
+// stale-retry sweep both enqueue independently, and without this a row still legitimately in the
+// queue would get a second, duplicate LLM call.
 const inFlight = new Set<string>();
 
 function enqueue(anomalies: Anomaly[]): void {
@@ -22,22 +20,18 @@ function enqueue(anomalies: Anomaly[]): void {
   }
 }
 
-// The happy-path trigger, called right after jobs/anomaliesPoll.job.ts
-// upserts — picks up every anomaly not yet analyzed, new or old. Resolves
-// once querying + enqueuing is done, not once analysis finishes (modules.md:
-// "F hands the row off... without waiting for it").
+// The happy-path trigger, called right after the poll job upserts — picks up every anomaly not
+// yet analyzed, new or old. Resolves once querying + enqueuing is done, not once analysis
+// finishes.
 export async function enqueuePendingAnalysis(): Promise<void> {
   const pendingAnomalies = await prisma.anomaly.findMany({ where: { analysisStatus: "PENDING" } });
   enqueue(pendingAnomalies);
 }
 
-// The recovery trigger, called only by anomalyAnalysisSweep.job.ts —
-// deliberately narrower than enqueuePendingAnalysis(): a row that's been
-// PENDING for less than the stale threshold is presumed still legitimately
-// in flight (or about to be picked up by the next regular poll tick), so
-// re-scanning it here would be redundant work, not just a no-op via the
-// inFlight guard (modules.md: "not every pending row on every sweep — that
-// would re-queue anomalies still legitimately sitting in the... queue").
+// The recovery trigger, called only by the sweep job — deliberately narrower than
+// enqueuePendingAnalysis(): a row PENDING for less than the stale threshold is presumed still
+// legitimately in flight (or about to be picked up by the next poll tick), so re-scanning it here
+// would be redundant work, not just a no-op via the inFlight guard.
 export async function enqueueStalePendingAnalysis(): Promise<void> {
   const staleAnomalies = await prisma.anomaly.findMany({
     where: {

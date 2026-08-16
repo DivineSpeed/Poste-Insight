@@ -4,14 +4,9 @@ export interface RetryOptions {
   onRetry?: (attempt: number, retries: number, error: unknown) => void;
 }
 
-// Retry-with-backoff for a startup operation that can lose a transient race
-// against a dependency not being ready yet (e.g. Postgres mid-init on a
-// cold `docker compose up`) — see adminBootstrap.service.ts and
-// index.ts's Office sync call for the two current callers, and
-// changelog.md for why this exists. docker-compose.yml's Postgres
-// healthcheck covers the fresh-`up` ordering case; this covers what that
-// can't — Postgres restarting or blipping while the backend is already
-// running, or the backend container being restarted alone.
+// Retry-with-backoff for a startup operation that can lose a transient race against a dependency
+// not ready yet (e.g. Postgres mid-init on a cold `docker compose up`). The compose healthcheck
+// covers that fresh-start ordering; this covers Postgres restarting/blipping while already running.
 export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const { retries = 10, delayMs = 2000, onRetry } = options;
 

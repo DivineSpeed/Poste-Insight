@@ -5,17 +5,13 @@ import { revealSessionExpiryDate } from "../../lib/passwordRevealSession";
 import { revealTokenExpiryDate } from "../../lib/passwordRevealToken";
 import { prisma } from "../../lib/prisma";
 
-// Deliberately no dependency on user.service.ts — this module only ever
-// owns the PasswordRevealToken/PasswordRevealSession tables. user.service.ts
-// depends on this (issue, on create/reset) and passwordReveal.controller.ts
-// calls both this (consume/validate) and user.service.ts (regeneratePassword)
-// in sequence, which keeps the dependency direction one-way instead of a
-// cycle.
+// Deliberately no dependency on user.service.ts — this module only owns the
+// PasswordRevealToken/PasswordRevealSession tables. user.service.ts depends on this (issue, on
+// create/reset) and passwordReveal.controller.ts calls both in sequence, keeping the dependency
+// direction one-way instead of a cycle.
 
-// At most one valid link per user at a time — issuing a new one (a repeat
-// "Reset password" click, or a second creation attempt that can't happen
-// today but would be safe regardless) invalidates any still-outstanding one
-// rather than leaving multiple simultaneously-valid links around.
+// At most one valid link per user at a time — issuing a new one invalidates any still-outstanding
+// one rather than leaving multiple simultaneously-valid links around.
 export async function issueRevealToken(userId: string): Promise<string> {
   const token = generateOpaqueToken();
 
@@ -44,12 +40,10 @@ export async function consumeRevealToken(token: string): Promise<{ userId: strin
   return { userId: record.userId };
 }
 
-// Issued once a PasswordRevealToken is redeemed — lets the reveal page call
-// regenerate again a few times (pure UX: try again until you like the
-// result) without the emailed link itself being reusable. upsert on the
-// @unique userId: a fresh redeem always replaces any still-outstanding
-// session for that user, same "at most one live grant" reasoning as
-// issueRevealToken above.
+// Issued once a PasswordRevealToken is redeemed — lets the reveal page regenerate again a few
+// times (try again until you like the result) without the emailed link itself being reusable.
+// upsert on the @unique userId: a fresh redeem always replaces any still-outstanding session,
+// same "at most one live grant" reasoning as issueRevealToken above.
 export async function issueRevealSession(userId: string): Promise<string> {
   const sessionToken = generateOpaqueToken();
 

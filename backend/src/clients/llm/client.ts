@@ -15,10 +15,9 @@ export interface GenerateChatCompletionOptions {
   jsonResponse?: boolean;
 }
 
-// The one function every LLM caller in this codebase goes through — module
-// I's anomaly analysis today, forecast/KPI insight generation later
-// (Sprint 3). Provider-swappable via LLM_API_BASE_URL alone (config/env.ts),
-// never a second client per provider.
+// The one function every LLM caller in this codebase goes through — anomaly analysis and
+// forecast/KPI insight generation both call this, never a second client per provider.
+// Provider-swappable via LLM_API_BASE_URL alone.
 export async function generateChatCompletion(options: GenerateChatCompletionOptions): Promise<string> {
   const data = await postChatCompletion(LLM_ENDPOINTS.CHAT_COMPLETIONS, {
     messages: options.messages,

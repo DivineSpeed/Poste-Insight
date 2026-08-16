@@ -5,10 +5,9 @@ import { AppError } from "../lib/errors";
 import { verifyToken } from "../lib/jwt";
 import { prisma } from "../lib/prisma";
 
-// Re-checked on every request, not just at login — this single check is
-// what makes deactivation and force-logout (both bump sessionVersion) take
-// effect immediately instead of only blocking future logins. See
-// modules.md module A.
+// Re-checked on every request, not just at login — this single check is what makes deactivation
+// and force-logout (both bump sessionVersion) take effect immediately instead of only blocking
+// future logins.
 export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const token = req.cookies as Record<string, string | undefined> | undefined;
   const rawToken = token?.[AUTH_COOKIE_NAME];

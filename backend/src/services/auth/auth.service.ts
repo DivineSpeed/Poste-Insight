@@ -11,9 +11,8 @@ export interface AuthenticatedSession {
   user: Pick<User, "id" | "email" | "fullName" | "role" | "officeId">;
 }
 
-// Shared by authenticate() and the GET /auth/me controller — one place that
-// decides which User fields are safe to hand back to the frontend (never
-// passwordHash/sessionVersion), instead of each caller picking its own set.
+// Shared by authenticate() and GET /auth/me — the one place that decides which User fields are
+// safe to hand back to the frontend (never passwordHash/sessionVersion).
 export function toSessionUser(user: User): AuthenticatedSession["user"] {
   return {
     id: user.id,
@@ -38,19 +37,16 @@ async function recordAuthEvent(
   });
 }
 
-// Order follows refinement.md's Main Scenario precisely: verify password
-// (step 3) before checking isActive (step 4) — so a deactivated account
-// with the *correct* password gets the distinct "deactivated" error, while
-// a wrong password never reveals whether the account happens to be active.
+// Verify password before checking isActive — a deactivated account with the *correct* password
+// gets the distinct "deactivated" error, while a wrong password never reveals whether the account
+// happens to be active.
 export async function authenticate(email: string, password: string): Promise<AuthenticatedSession> {
   const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
 
-  // Unknown email: nothing to log against — see sprint-1 refinement
-  // discussion. AuthActivityLog is "per user" (modules.md), and a row here
-  // could never surface on any user's detail-view activity tab anyway
-  // (that view finds history via findByEmailSnapshot against a real
-  // account's current email). Same generic error as a wrong password
-  // either way, so this doesn't leak whether the email exists.
+  // Unknown email: nothing to log against. AuthActivityLog is "per user," and a row here could
+  // never surface on any user's detail-view activity tab anyway (that view finds history via
+  // findByEmailSnapshot against a real account's current email). Same generic error as a wrong
+  // password either way, so this doesn't leak whether the email exists.
   if (!user) {
     throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, "Invalid email or password");
   }
@@ -61,9 +57,7 @@ export async function authenticate(email: string, password: string): Promise<Aut
     throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, "Invalid email or password");
   }
 
-  // No log written here, matching sprint-1/sequence/sequence.md's
-  // "account deactivated" branch (no Log call) — distinct from both the
-  // FAILED_LOGIN and LOGIN branches.
+  // No log written here — distinct from both the FAILED_LOGIN and LOGIN branches.
   if (!user.isActive) {
     throw new AppError(403, ERROR_CODES.ACCOUNT_DEACTIVATED, "This account has been deactivated");
   }

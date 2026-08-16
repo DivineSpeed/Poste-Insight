@@ -19,12 +19,9 @@ describe("emailRateLimitKey", () => {
   });
 });
 
-// Deliberately its own file/app instance, not sharing one with
-// auth.controller.test.ts — the two limiters below are module-level
-// singletons (correct for the real, single long-lived app in production),
-// so every test in a given file shares the same in-memory counters. This
-// file exists specifically to trip them; auth.controller.test.ts stays
-// under the threshold on purpose (see its own comment).
+// Deliberately its own file/app instance, not shared with auth.controller.test.ts — the limiters
+// below are module-level singletons, so every test in a file shares the same in-memory counters.
+// This file exists specifically to trip them; auth.controller.test.ts stays under the threshold.
 function buildTestApp() {
   const app = express();
   app.use(express.json());

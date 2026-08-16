@@ -15,10 +15,9 @@ interface PredictedChangeSignals {
   opsCount: PredictedChangeSignal;
 }
 
-// H's predicted-change/decline signal, all three metrics — feeds D's
-// per-tab callouts (e.g. the revenue-decline banner on the Revenue tab).
-// officeId: null aggregates across every office, same convention
-// metricsService's own functions already use.
+// Predicted-change/decline signal, all three metrics — feeds per-tab callouts (e.g. the
+// revenue-decline banner on the Revenue tab). officeId: null aggregates across every office,
+// same convention metricsService's own functions use.
 async function computePredictedChangeSignals(officeId: string | null): Promise<PredictedChangeSignals> {
   const [clientsCount, revenue, opsCount] = await Promise.all([
     metricsService.computePredictedChangeSignal(officeId, PredictionMetric.CLIENTS_COUNT),
@@ -28,10 +27,9 @@ async function computePredictedChangeSignals(officeId: string | null): Promise<P
   return { clientsCount, revenue, opsCount };
 }
 
-// Office view (modules.md module D) — an Office Manager's own office
-// (locked) or an Administrator drilled in from the network view. The full
-// stored forecast window (daily near-term + monthly out to the horizon) per
-// metric, plus the predicted-change/decline signal per metric.
+// Office view — an Office Manager's own office (locked) or an Administrator drilled in from the
+// network view. The full stored forecast window (daily near-term + monthly out to the horizon)
+// per metric, plus the predicted-change/decline signal per metric.
 export async function getOfficeForecast(req: Request, res: Response): Promise<void> {
   const query = officeForecastQuerySchema.parse(req.query);
   const officeId = resolveOfficeIdFilter(req, query.officeId);
@@ -52,12 +50,10 @@ export async function getOfficeForecast(req: Request, res: Response): Promise<vo
   res.json({ success: true, data: { office, forecast, predictedChangeSignals } });
 }
 
-// Network view (modules.md module D) — Administrator's default landing.
-// Network-wide summed forecast trend per metric (no confidence band, see
-// forecast.service.ts), the network-wide predicted-change/decline signal
-// per metric, and the Revenue tab's leaderboard (Phase 3C: every office's
-// own predicted-change signal, ranked — the frontend reads from either end
-// for "top predicted growth" vs "top predicted decline").
+// Network view — Administrator's default landing. Network-wide summed forecast trend per metric
+// (no confidence band), the network-wide predicted-change/decline signal per metric, and the
+// Revenue tab's leaderboard (every office's own predicted-change signal, ranked — the frontend
+// reads from either end for "top predicted growth" vs "top predicted decline").
 export async function getNetworkForecast(_req: Request, res: Response): Promise<void> {
   const [forecast, predictedChangeSignals, revenueChangeRanking] = await Promise.all([
     forecastService.getNetworkForecast(),

@@ -13,14 +13,11 @@ export const officesResponseSchema = z.array(officeSchema);
 
 export type Office = z.infer<typeof officeSchema>;
 
-// API-CONTRACT.md's /kpis row, on the wire, validated as-is — the literal
-// snake_case/bureau_id shape the BI/ML API actually sends. `.transform()`
-// immediately maps it to this codebase's own camelCase/office vocabulary
-// (conventions.md's Naming section) so nothing downstream of this file ever
-// sees `bureau_id`/`period_start`/etc. — the same "literal wire vocabulary
-// stays at the boundary, English/camelCase everywhere else" rule
-// `getOffices()` already follows; `/bureaus`' own fields (id/name/region)
-// just never needed a transform to prove it.
+// API-CONTRACT.md's /kpis row, on the wire, validated as-is — the literal snake_case/bureau_id
+// shape the BI/ML API actually sends. `.transform()` immediately maps it to this codebase's own
+// camelCase/office vocabulary so nothing downstream of this file ever sees
+// `bureau_id`/`period_start`/etc. — the literal wire vocabulary stays at the boundary,
+// English/camelCase everywhere else.
 export const kpiRowSchema = z
   .object({
     period_start: z.string(),
@@ -55,10 +52,9 @@ export const kpisResponseSchema = z.array(kpiRowSchema);
 
 export type KpiRow = z.infer<typeof kpiRowSchema>;
 
-// API-CONTRACT.md's /anomalies row — same wire-shape-in, camelCase/office-
-// vocabulary-out transform as kpiRowSchema above. `details` is deliberately
-// free-form (can be {}) — rendered/handled generically, never assumed to
-// have a fixed shape.
+// API-CONTRACT.md's /anomalies row — same wire-shape-in, camelCase/office-vocabulary-out
+// transform as kpiRowSchema above. `details` is deliberately free-form (can be {}) —
+// rendered/handled generically, never assumed to have a fixed shape.
 export const anomalyRowSchema = z
   .object({
     id: z.string(),
@@ -79,17 +75,14 @@ export const anomaliesResponseSchema = z.array(anomalyRowSchema);
 
 export type AnomalyRow = z.infer<typeof anomalyRowSchema>;
 
-// API-CONTRACT.md's /predictions row — same wire-shape-in, camelCase/office-
-// vocabulary-out transform as kpiRowSchema/anomalyRowSchema above. `metric`
-// deliberately stays the wire's own lowercase snake_case value here
-// (`clients_count` | `revenue` | `ops_count`) rather than being mapped onto
-// the Prisma `PredictionMetric` enum (`CLIENTS_COUNT`, ...) — clients/ never
-// imports Prisma (conventions.md's Layering section), so that translation
-// happens downstream in prediction.service.ts, the first caller that
-// actually needs the Prisma-side value. `.nullable().optional()` on the
-// confidence fields covers both an explicit `null` (what mock-bi-api always
-// sends) and an omitted key (API-CONTRACT.md: "null/omitted") from a real
-// BI/ML API — `?? null` normalizes either into a consistent `number | null`.
+// API-CONTRACT.md's /predictions row — same wire-shape-in, camelCase/office-vocabulary-out
+// transform as kpiRowSchema/anomalyRowSchema above. `metric` deliberately stays the wire's own
+// lowercase snake_case value here rather than being mapped onto the Prisma PredictionMetric enum
+// — clients/ never imports Prisma, so that translation happens downstream in
+// prediction.service.ts, the first caller that actually needs the Prisma-side value.
+// `.nullable().optional()` on the confidence fields covers both an explicit null (what
+// mock-bi-api always sends) and an omitted key from a real BI/ML API — `?? null` normalizes
+// either into a consistent `number | null`.
 export const predictionRowSchema = z
   .object({
     period_start: z.string(),

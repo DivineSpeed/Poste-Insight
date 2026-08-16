@@ -1,65 +1,39 @@
-// User-facing copy, so it follows the project's French-only scope
-// (implementation-plan.md's i18n row) even though it's backend-generated —
-// these are emails sent to real office managers/admins, not internal
+// User-facing copy, so it follows the project's French-only scope even though it's
+// backend-generated — these are emails sent to real office managers/admins, not internal
 // strings, and the frontend's react-i18next layer doesn't reach here.
 
 import { BRAND_NAVY, BRAND_YELLOW, LOGO_CID } from "./client.constants";
 
-// The branded shell every HTML email renders inside — table-based markup
-// and inline styles throughout, not the app's own CSS Modules/flexbox
-// approach: real email clients (Outlook chief among them) strip <style>
-// tags and don't reliably support modern layout CSS, so this deliberately
-// doesn't reuse frontend styling conventions.
+// The branded shell every HTML email renders inside — table-based markup and inline styles
+// throughout, not the app's own CSS Modules/flexbox approach: real email clients (Outlook chief
+// among them) strip <style> tags and don't reliably support modern layout CSS.
 //
-// The logo's own artwork (strokes + wordmark) is navy — v1 placed it
-// directly on the navy header and made everything but the two yellow
-// diamonds disappear. Fixed with the same diamond-badge motif
-// AuthPageLayout.module.css's .logoBadge uses on the frontend (white
-// diamond, yellow border, upright logo inside) — but as a pre-rotated
-// static asset (client.constants.ts's LOGO_PATH), not the frontend's live
-// CSS transform: real email clients (Outlook desktop especially) don't
-// reliably support CSS transforms, so the rotation has to already be baked
-// into the image's own pixels. No extra white-plate wrapper needed around
-// it (unlike the v1/v2 plain-logo attempts) — the asset already carries its
-// own contrast framing.
+// The logo's own artwork (strokes + wordmark) is navy, so it needs a light background to stay
+// visible against the navy header — the diamond-badge motif (white diamond, yellow border,
+// upright logo inside) provides that, as a pre-rotated static asset (client.constants.ts's
+// LOGO_PATH) rather than a live CSS transform: real email clients (Outlook desktop especially)
+// don't reliably support CSS transforms, so the rotation has to already be baked into the image's
+// own pixels.
 //
-// Header background — two layers, same recipe AppSidebar.module.css's
-// .sider uses (a faint repeating diamond lattice over a depth gradient),
-// but literal hex/rgba values throughout, not var()/color-mix(): neither
-// is reliably supported in email HTML, and no build step processes this
-// template either.
+// Header background — two layers, same recipe AppSidebar.module.css's .sider uses (a faint
+// repeating diamond lattice over a depth gradient), but literal hex/rgba values throughout, not
+// var()/color-mix(): neither is reliably supported in email HTML, and no build step processes
+// this template.
 //
-// Diamond lattice (topmost, listed first): AppSidebar.module.css's own
-// texture — two crossed repeating-linear-gradients, 45deg/-45deg,
-// transparent up to 20px then a thin line — same on-brand diamond shape
-// as the signature motif, tiled as a texture instead of a single marker.
-// Line alpha is 0.09, not .sider's own verbatim 0.04 — 0.04 confirmed
-// genuinely invisible at email-preview scale, the same "nearly invisible
-// at the old value" problem this app's sidebar redesign already hit once
-// with its hover/active state alphas, fixed there with the same roughly-2x
-// bump this reuses rather than picking a new number from scratch.
+// Diamond lattice (topmost, listed first): AppSidebar.module.css's own texture — two crossed
+// repeating-linear-gradients, 45deg/-45deg, transparent up to 20px then a thin line — same
+// on-brand diamond shape as the signature motif, tiled as a texture instead of a single marker.
+// Line alpha is 0.09, not .sider's own 0.04 — 0.04 is too faint to register at email-preview
+// scale.
 //
-// Depth gradient (listed last, so it sits *underneath* the lattice): the
-// same depth AuthPageLayout.module.css's brand panel gradient has
-// (--brand-navy blended 14% toward white / 18% toward black — this file's
-// own hex computation of that exact recipe). Must be last: CSS stacks
-// background-image layers with the first one on top, and this gradient is
-// fully opaque across its whole area (no transparency in any of its three
-// hex stops) — listed first, it silently hides every layer behind it
-// regardless of that layer's own alpha, which is exactly what happened on
-// the first pass here (the lattice was correct and present in the actual
-// HTML the whole time, just fully covered).
+// Depth gradient (listed last, so it sits *underneath* the lattice): the same depth
+// AuthPageLayout.module.css's brand panel gradient has (--brand-navy blended 14% toward white /
+// 18% toward black). Must be last: CSS stacks background-image layers with the first one on top,
+// and this gradient is fully opaque across its whole area, so listed first it would silently hide
+// every layer behind it regardless of that layer's own alpha.
 //
-// background-color stays the BRAND_NAVY solid fallback for a client that
-// ignores background-image entirely (Outlook desktop) — never a visual
-// regression, just a flatter look there.
-// CSS stacks background-image layers with the first one on top, closest to
-// the viewer — the depth gradient is fully opaque across its whole area
-// (no transparency anywhere in its three hex stops), so it has to be last,
-// underneath the two diamond-lattice layers, or it hides them completely
-// regardless of their own alpha. (Got this backwards on the first pass —
-// the alpha bump above did nothing because the layer was never visible in
-// the first place, not because 0.09 was still too faint.)
+// background-color stays the BRAND_NAVY solid fallback for a client that ignores background-image
+// entirely (Outlook desktop) — never a visual regression, just a flatter look there.
 const HEADER_BACKGROUND = [
   "repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(255,255,255,0.04) 20px, rgba(255,255,255,0.04) 22px)",
   "repeating-linear-gradient(-45deg, transparent, transparent 20px, rgba(255,255,255,0.04) 20px, rgba(255,255,255,0.04) 22px)",
@@ -102,9 +76,8 @@ function renderEmailShell(bodyHtml: string): string {
 </html>`;
 }
 
-// A styled CTA button plus the raw link as a fallback line underneath — a
-// client that blocks the button styling or the image still leaves the
-// recipient a working link to click or copy.
+// A styled CTA button plus the raw link as a fallback line underneath — a client that blocks the
+// button styling or the image still leaves the recipient a working link to click or copy.
 function renderRevealButton(revealUrl: string, buttonLabel: string): string {
   return `<p style="text-align:center;margin:28px 0;">
                   <a href="${revealUrl}" style="background-color:${BRAND_YELLOW};color:${BRAND_NAVY};text-decoration:none;font-weight:bold;font-size:15px;letter-spacing:0.3px;padding:14px 32px;border-radius:5px;display:inline-block;">${buttonLabel}</a>

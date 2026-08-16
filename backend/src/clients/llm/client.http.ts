@@ -5,12 +5,10 @@ export interface ChatCompletionRequestBody {
   response_format?: { type: "json_object" };
 }
 
-// Shared low-level transport for every LLM call — model injection, auth
-// header, status check, raw JSON parse. Doesn't know about response shapes;
-// the public client function (client.ts) validates what comes back against
-// client.schemas.ts. LLM_API_KEY is optional (env.ts) — Ollama's local
-// OpenAI-compatible endpoint doesn't require one, so the header is only
-// sent when a real key is actually configured (a hosted provider).
+// Shared low-level transport for every LLM call — model injection, auth header, status check,
+// raw JSON parse. Doesn't know about response shapes; the public client function validates what
+// comes back. LLM_API_KEY is optional — Ollama's local OpenAI-compatible endpoint doesn't require
+// one, so the header is only sent when a real key is configured.
 export async function postChatCompletion(path: string, body: ChatCompletionRequestBody): Promise<unknown> {
   const response = await fetch(`${env.LLM_API_BASE_URL}${path}`, {
     method: "POST",

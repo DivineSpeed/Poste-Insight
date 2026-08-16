@@ -11,13 +11,11 @@ function insightKey(officeId: string, metric: PredictionMetric): string {
   return `${officeId}:${metric}`;
 }
 
-// Guards against enqueuing a second LLM call for an office/metric pair
-// still being generated — the eager scan (refreshInsightsForChangedOffices)
-// and a manual regenerate (regenerateInsightNow) can both reach for the
-// same pair. Unlike anomalyAnalysis.queue.ts's inFlight Set, this stores
-// the in-flight *promise* itself, not just membership — regenerateInsightNow
-// needs to await the real outcome even when it's piggy-backing on a scan
-// that was already in progress, not just skip silently.
+// Guards against enqueuing a second LLM call for an office/metric pair still being generated —
+// the eager scan and a manual regenerate can both reach for the same pair. Unlike
+// anomalyAnalysis.queue.ts's inFlight Set, this stores the in-flight *promise* itself, since
+// regenerateInsightNow needs to await the real outcome even when piggy-backing on an already
+// in-progress scan, not just skip silently.
 const inFlight = new Map<string, Promise<void>>();
 
 function enqueue(officeId: string, metric: PredictionMetric): Promise<void> {
@@ -31,18 +29,13 @@ function enqueue(officeId: string, metric: PredictionMetric): Promise<void> {
   return task;
 }
 
-// The eager change-detected regeneration trigger (modules.md module I) —
-// called after F's scheduled BI/ML refresh, both the cron tick
-// (jobs/kpiPredictionsPoll.job.ts) and a manual "Refresh now"
-// (dataRefresh.service.ts), since both pull fresh KPI/prediction data that
-// could move the signal. Every office x every metric, compared against its
-// own stored AIInsight.stalenessKey; only a real mismatch (including "no
-// row yet") enqueues an actual LLM call — a failed generation simply never
-// advances its stalenessKey, so it naturally retries on the very next
-// refresh cycle without a separate sweep job (unlike anomaly analysis).
-// Resolves once scanning + enqueuing is done, not once every generation
-// finishes (same "don't block the caller on LLM latency" shape as
-// anomalyAnalysis.queue.ts's enqueuePendingAnalysis).
+// The eager change-detected regeneration trigger — called after F's scheduled BI/ML refresh, both
+// the cron tick and a manual "Refresh now", since both pull fresh data that could move the
+// signal. Every office x every metric, compared against its own stored AIInsight.stalenessKey;
+// only a real mismatch (including "no row yet") enqueues an actual LLM call — a failed generation
+// simply never advances its stalenessKey, so it naturally retries on the next refresh cycle
+// without a separate sweep job. Resolves once scanning + enqueuing is done, not once every
+// generation finishes.
 export async function refreshInsightsForChangedOffices(): Promise<void> {
   const [offices, existingInsights] = await Promise.all([
     listOffices(),
@@ -67,15 +60,11 @@ export async function refreshInsightsForChangedOffices(): Promise<void> {
   }
 }
 
-// The manual "Regenerate insight" trigger (modules.md module I: "same
-// pattern as F's manual BI/ML refresh — for a fresh take without waiting
-// for the next cycle"). Deliberately awaits the real outcome and lets a
-// failure propagate — see insightGeneration.service.ts's generateInsight
-// comment for why this caller doesn't swallow errors the way the eager
-// scan above does. Shares the same inFlight map/llmQueue as the eager
-// scan, so a manual regenerate that lands while a scan-triggered
-// regeneration for the same office/metric is already running piggy-backs
-// on that same in-flight call instead of double-queuing one.
+// The manual "Regenerate insight" trigger — same pattern as F's manual BI/ML refresh, for a fresh
+// take without waiting for the next cycle. Deliberately awaits the real outcome and lets a
+// failure propagate (see generateInsight's own comment for why). Shares the same
+// inFlight map/llmQueue as the eager scan, so a manual regenerate landing mid-scan piggy-backs on
+// that in-flight call instead of double-queuing one.
 export async function regenerateInsightNow(officeId: string, metric: PredictionMetric): Promise<void> {
   await enqueue(officeId, metric);
 }

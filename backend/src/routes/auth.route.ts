@@ -9,6 +9,5 @@ export const authRouter = Router();
 authRouter.post("/login", loginRateLimitByIp, loginRateLimitByEmail, authController.login);
 authRouter.post("/logout", requireAuth, authController.logout);
 authRouter.get("/me", requireAuth, authController.me);
-// Public — invoked from the login page by a locked-out user, per
-// sprint-1/refinement/refinement.md's "Request password reset" use case.
+// Public — invoked from the login page by a locked-out user.
 authRouter.post("/request-password-reset", passwordResetController.requestReset);

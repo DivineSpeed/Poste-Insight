@@ -29,13 +29,11 @@ async function loginCookie(email: string): Promise<string> {
   return cookie;
 }
 
-// Relative to "now" (CLAUDE.md §5), same reasoning as
-// metrics.service.test.ts's computePredictedChangeSignal fixtures. The
-// DAILY row's date matters (the signal sums every stored DAILY row against
-// today's rolling window) — the MONTHLY row's date doesn't (only exercises
-// forecast.monthly's own array, per Phase 3C the signal no longer reads
-// MONTHLY at all), so it's placed well outside the daily window to make
-// that separation obvious.
+// Relative to "now", same reasoning as metrics.service.test.ts's computePredictedChangeSignal
+// fixtures. The DAILY row's date matters (the signal sums every stored DAILY row against today's
+// rolling window) — the MONTHLY row's date doesn't (only exercises forecast.monthly's own array,
+// since the signal doesn't read MONTHLY at all), so it's placed well outside the daily window to
+// make that separation obvious.
 const dailyPeriodStart = new Date();
 const monthlyPeriodStart = addDays(dailyPeriodStart, 60);
 

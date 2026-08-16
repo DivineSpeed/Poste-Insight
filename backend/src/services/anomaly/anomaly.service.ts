@@ -8,16 +8,13 @@ import { resolvePagination } from "../../lib/pagination";
 import { prisma } from "../../lib/prisma";
 import { ANOMALY_SCORE_CUTOFF } from "./anomaly.constants";
 
-// Upsert by id — Anomaly.id IS the BI/ML side's own external id, same
-// pattern as Office (conventions.md's Naming section). Rows below the
-// pre-filter cutoff are discarded before ever reaching the database (module
-// H: "never shown, never analyzed" — not a display-time filter).
+// Upsert by id — Anomaly.id IS the BI/ML side's own external id, same pattern as Office. Rows
+// below the pre-filter cutoff are discarded before ever reaching the database — never shown,
+// never analyzed, not a display-time filter.
 //
-// updateColumns deliberately only ever touches officeId/occurredAt/
-// anomalyScore/details — never description/severity/patternInsight/
-// analysisStatus. Those are module I's async analysis fields, written
-// later; a re-poll of an already-seen anomaly id must not clobber a
-// completed analysis.
+// updateColumns deliberately only touches officeId/occurredAt/anomalyScore/details — never
+// description/severity/patternInsight/analysisStatus, module I's async analysis fields written
+// later; a re-poll of an already-seen anomaly id must not clobber a completed analysis.
 export async function upsertAnomalies(rows: AnomalyRow[]): Promise<void> {
   const passing = rows.filter((row) => row.anomalyScore >= ANOMALY_SCORE_CUTOFF);
 
@@ -37,18 +34,16 @@ export async function upsertAnomalies(rows: AnomalyRow[]): Promise<void> {
   });
 }
 
-// One-time full historical backfill (module F, module J's 2-year mock
-// history) — both from/to are optional per API-CONTRACT.md, omitted
+// One-time full historical backfill — both from/to are optional per API-CONTRACT.md, omitted
 // entirely to get the full range.
 export async function backfillAnomalyHistory(): Promise<void> {
   const rows = await getAnomalies({});
   await upsertAnomalies(rows);
 }
 
-// Recurring rolling-window refresh, matching ANOMALIES_POLL_CRON's 2-minute
-// cadence. Window size is idempotent slack for late-arriving analysis on
-// the BI/ML side and our own downtime, not a freshness requirement — see
-// config/env.ts.
+// Recurring rolling-window refresh, matching ANOMALIES_POLL_CRON's cadence. Window size is
+// idempotent slack for late-arriving analysis on the BI/ML side and our own downtime, not a
+// freshness requirement.
 export async function refreshAnomalyRollingWindow(): Promise<void> {
   const to = new Date();
   const from = subtractDays(to, env.ANOMALY_ROLLING_WINDOW_DAYS - 1);
@@ -67,15 +62,12 @@ export interface ListAnomaliesParams {
   pageSize?: number;
 }
 
-// Module E: "most-recent-first by default" — a fixed orderBy, no sortBy
-// param, matching refinement.md's documented scope (office, severity, and
-// date-range filters — not a general-purpose sortable table like Users).
+// "Most-recent-first by default" — a fixed orderBy, no sortBy param (office/severity/date-range
+// filters only, not a general-purpose sortable table like Users).
 //
-// Only analysisStatus=COMPLETED rows are ever returned — module I: "the
-// anomaly simply doesn't appear in the list or anywhere else until
-// analysis actually completes." A still-PENDING row exists in the DB
-// (ingested by the poll job) but stays invisible until analyzeAnomaly()
-// fills in its description/severity.
+// Only analysisStatus=COMPLETED rows are ever returned — an anomaly doesn't appear in the list or
+// anywhere else until analysis actually completes. A still-PENDING row exists in the DB (ingested
+// by the poll job) but stays invisible until analyzeAnomaly() fills in its description/severity.
 export async function listAnomalies(
   params: ListAnomaliesParams,
 ): Promise<{ anomalies: Anomaly[]; total: number; page: number; pageSize: number }> {

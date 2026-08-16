@@ -2,17 +2,13 @@ import { publish } from "../../lib/eventBus";
 import { normalizeEmail } from "../../lib/normalizeEmail";
 import { prisma } from "../../lib/prisma";
 
-// modules.md module B: no self-service reset, no email sent to the
-// requester — this only flips a flag + timestamp (drives the Admin-facing
-// badge) and notifies Admins. Recipient resolution + the actual
-// Notification write live in notification.service.ts (module F), reached
-// via the event bus — not duplicated here.
+// No self-service reset, no email sent to the requester — this only flips a flag + timestamp
+// (drives the Admin-facing badge) and notifies Admins. Recipient resolution + the actual
+// Notification write live in notification.service.ts, reached via the event bus.
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
 
-  // Same generic response either way regardless of what happens below —
-  // never reveal whether the email matches an account (refinement.md's
-  // documented exception for this use case).
+  // Same generic response either way — never reveal whether the email matches an account.
   if (!user) {
     return;
   }

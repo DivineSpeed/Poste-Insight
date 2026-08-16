@@ -2,12 +2,9 @@ import { PredictionMetric } from "@prisma/client";
 import { env } from "../../config/env";
 import type { PredictedChangeSignal } from "../metrics/metrics.service";
 
-// Metric-specific decision framing, baked into the prompt rather than left
-// for the model to invent — project-description.md's own stated purpose for
-// forecasting is "informs practical decisions — staffing levels, counter
-// hours, resourcing — before a busy period hits," not just restating a
-// number. Clients/OpsCount are both about how much work is coming through
-// the door (staffing/counter-hours); Revenue is about resourcing/cash-flow.
+// Metric-specific decision framing, baked into the prompt rather than left for the model to
+// invent — forecasting's stated purpose is informing practical decisions (staffing, counter
+// hours, resourcing) before a busy period hits, not just restating a number.
 const METRIC_LABELS: Record<PredictionMetric, string> = {
   [PredictionMetric.CLIENTS_COUNT]: "le nombre de clients",
   [PredictionMetric.OPS_COUNT]: "le volume d'opérations",
@@ -26,22 +23,14 @@ const METRIC_UNITS: Record<PredictionMetric, string> = {
   [PredictionMetric.REVENUE]: "TND",
 };
 
-// French: the AI-generated insight text is user-facing product copy, same
-// as every other UI string — implementation-plan.md's locked "French only
-// for this project's scope" isn't a frontend-only rule (same reasoning
-// anomalyAnalysis.prompts.ts already states).
+// French: the AI-generated insight text is user-facing product copy, same as every other UI
+// string — the locked "French only" decision isn't a frontend-only rule.
 //
-// Three fields, not one paragraph — the frontend renders each as its own
-// visual element (a bold headline, two icon-led rows) instead of a prose
-// block, matching every other tooltip/explanatory panel in this app. A
-// fourth field ("urgency") was considered and dropped — not needed.
-// Deliberately no "trend"/"confidence level" field: those are derivable
-// directly from the numbers already given below (changePercent's sign, the
-// confidence band's width), so asking the model to also state them would
-// risk a second, possibly-disagreeing source of truth for something we can
-// already compute exactly — the frontend renders those itself from data it
-// already has (same reasoning modules.md/module H already applies to
-// anomaly severity never being derived from anomaly_score).
+// Three fields, not one paragraph — the frontend renders each as its own visual element (a bold
+// headline, two icon-led rows) instead of a prose block. Deliberately no "trend"/"confidence
+// level" field: those are derivable directly from the numbers already given (changePercent's
+// sign, the confidence band's width), so asking the model to also state them risks a second,
+// possibly-disagreeing source of truth for something already computable exactly.
 export const INSIGHT_SYSTEM_PROMPT = `Tu es un analyste des opérations pour La Poste Tunisienne. Tu aides les responsables de bureau de
 poste à anticiper l'activité à venir et à prendre de meilleures décisions opérationnelles à partir de
 prévisions déjà calculées. On te donne une prévision pour une métrique précise d'un bureau. Réponds

@@ -1,10 +1,6 @@
-// Single source of truth for every AppError / error-response `code` value
-// (see conventions.md's Error handling section) — added retroactively
-// after codes were scattered as ad-hoc string literals across services/
-// and middleware/ since Sprint 1 began. AppError's `code` param is typed
-// against ErrorCode, so a typo here is now a compile error, not a silent
-// new, undetected code. The frontend's error handling will reference this
-// same list once it exists.
+// Single source of truth for every AppError / error-response `code` value (see conventions.md's
+// Error handling section). AppError's `code` param is typed against ErrorCode, so a typo here is
+// a compile error, not a silent new, undetected code.
 export const ERROR_CODES = {
   // Auth (module A)
   UNAUTHENTICATED: "UNAUTHENTICATED",

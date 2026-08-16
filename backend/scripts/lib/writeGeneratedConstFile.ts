@@ -1,10 +1,6 @@
-// Shared by every backend/scripts/generate-frontend-*.ts script: writes one
-// frontend file containing a banner comment plus one or more
-// `export const X = {...} as const; export type Y = ...` blocks. Extracted
-// once generate-frontend-enums.ts needed the exact same shape
-// generate-frontend-error-codes.ts already had — conventions.md's "helper
-// functions get their own file" rule, applied on the second real caller,
-// not speculatively ahead of one.
+// Shared by every backend/scripts/generate-frontend-*.ts script: writes one frontend file
+// containing a banner comment plus one or more `export const X = {...} as const; export type Y =
+// ...` blocks. Extracted once a second real caller needed the exact same shape.
 import { writeFileSync } from "node:fs";
 
 export interface GeneratedConstBlock {

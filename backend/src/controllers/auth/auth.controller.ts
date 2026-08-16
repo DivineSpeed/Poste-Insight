@@ -21,11 +21,10 @@ export async function logout(req: Request, res: Response): Promise<void> {
   res.json({ success: true, data: null });
 }
 
-// Lets the frontend restore session state (who's logged in, their role) on
-// load/refresh — the JWT itself is httpOnly and unreadable from JS, so this
-// is the only way that isn't duplicating security-relevant state client-side.
-// Sits behind requireAuth (routes/auth.route.ts), which already re-validates
-// the session on every request, so req.user is guaranteed populated here.
+// Lets the frontend restore session state (who's logged in, their role) on load/refresh — the
+// JWT itself is httpOnly and unreadable from JS, so this is the only way that isn't duplicating
+// security-relevant state client-side. Sits behind requireAuth, which already re-validates the
+// session on every request, so req.user is guaranteed populated here.
 export function me(req: Request, res: Response): void {
   const user = requireUser(req);
 

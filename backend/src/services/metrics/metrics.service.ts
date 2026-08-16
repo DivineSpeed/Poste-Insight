@@ -1,14 +1,9 @@
-// Module H's live-SQL query layer (modules.md) — every metric here is
-// computed on read, directly against KpiSnapshot, never stored. Ratio
-// metrics (complaint/delay rate, revenue per client) and the two averaged
-// time fields are SUM-then-divide across raw rows, never an average of
-// pre-computed daily ratios/averages — averaging averages across days with
-// different client/parcel volumes is the exact correctness trap H's docs
-// warn about (a slow day's 100% rate on 5 parcels would wrongly weigh the
-// same as a busy day's 2% rate on 500). Every aggregate is cast to
-// `double precision` in the SQL itself so $queryRaw returns real JS
-// numbers, not the numeric-as-string surprise decimal.js's toJSON()
-// already burned this codebase on once (see anomaly.controller.ts).
+// Live-SQL query layer — every metric here is computed on read, directly against KpiSnapshot,
+// never stored. Ratio/averaged fields are SUM-then-divide across raw rows, never an average of
+// pre-computed daily ratios — averaging averages across days with different volumes silently
+// misweights them (a slow day's 100% rate on 5 parcels would count the same as a busy day's 2%
+// rate on 500). Every aggregate is cast to `double precision` in the SQL itself so $queryRaw
+// returns real JS numbers, not decimal.js's string-serialized Decimal.
 import { Prisma, PredictionGranularity, PredictionMetric } from "@prisma/client";
 import { env } from "../../config/env";
 import { prisma } from "../../lib/prisma";
@@ -42,10 +37,8 @@ function officeFilter(officeId: string | null): Prisma.Sql {
   return officeId === null ? Prisma.empty : Prisma.sql`AND "officeId" = ${officeId}`;
 }
 
-// H's "Performance/volume core set" (clientsCount, opsCount, revenue) —
-// shared by the office view's Performance trend chart, the network view's
-// aggregate trend, and the ranking table. officeId: null aggregates across
-// every office (network-wide), matching computeQosSeries's same convention.
+// Performance/volume core set (clientsCount, opsCount, revenue) — shared by the office and
+// network trend charts and the ranking table. officeId: null aggregates network-wide.
 export async function computePerformanceSeries(
   officeId: string | null,
   from: string,
@@ -66,21 +59,12 @@ export async function computePerformanceSeries(
   `;
 }
 
-// H's "Quality-of-Service core set" (avg wait/processing time, complaint
-// rate, delay rate, revenue per client) — shared by the office view's QoS
-// trend chart and the network-average overlay (same query, one call scoped
-// to an office, one call with officeId: null). avgWaitTimeMin/
-// avgProcessingTimeMin are volume-weighted by clientsCount rather than
-// averaged flat across buckets — the source is already a per-day average,
-// so a flat average-of-averages would under/overweight low-traffic days.
-// A row's avgWaitTimeMin is null exactly when that row's clientsCount is 0
-// (API-CONTRACT.md), so the weighted numerator and denominator drop those
-// rows together automatically, no separate guard needed. NULLIF guards
-// every division's denominator (0 clients/parcels, or a bucket where the
-// source never tracked complaints — SUM of an all-NULL column is itself
-// NULL, so complaintRatePercent correctly comes back null rather than 0
-// for an office that doesn't track complaints, matching H's "never treat
-// missing data as 0" rule).
+// Quality-of-Service core set (avg wait/processing time, complaint rate, delay rate, revenue per
+// client) — shared by the office QoS chart and the network-average overlay. avgWaitTimeMin/
+// avgProcessingTimeMin are volume-weighted by clientsCount rather than flat-averaged across
+// buckets, since the source is already a per-day average. NULLIF guards every division's
+// denominator; SUM of an all-NULL column is itself NULL, so a rate correctly comes back null
+// rather than 0 when the source never tracked it.
 export async function computeQosSeries(
   officeId: string | null,
   from: string,
@@ -103,19 +87,17 @@ export async function computeQosSeries(
   `;
 }
 
-// A fixed, closed set of column identifiers, same reasoning
-// RANKING_SORT_COLUMNS documents further down — never derived from request
-// input, safe to interpolate into raw SQL.
+// A fixed, closed set of column identifiers, never derived from request input — safe to
+// interpolate into raw SQL (same reasoning as RANKING_SORT_COLUMNS below).
 const KPI_METRIC_COLUMNS: Record<PredictionMetric, Prisma.Sql> = {
   [PredictionMetric.CLIENTS_COUNT]: Prisma.raw(`"clientsCount"`),
   [PredictionMetric.REVENUE]: Prisma.raw(`"revenue"`),
   [PredictionMetric.OPS_COUNT]: Prisma.raw(`"opsCount"`),
 };
 
-// H's generic period-over-period delta (class.md: MetricsService.computeDelta).
-// null whenever a meaningful percent change can't be computed — no prior
-// period's data, or a previous value of exactly 0 (division by zero, and
-// "infinite % increase" isn't a useful number to show on a stat card).
+// Generic period-over-period delta — null whenever a meaningful percent change can't be
+// computed: no prior data, or a previous value of exactly 0 (division by zero, and "infinite %
+// increase" isn't a useful number to show).
 export function computeDelta(current: number | null, previous: number | null): number | null {
   if (current === null || previous === null || previous === 0) {
     return null;
@@ -131,10 +113,8 @@ interface PerformanceAggregate {
   revenue: number;
 }
 
-// Same fields as computePerformanceSeries, no date_trunc bucketing — one row
-// for the whole range. COALESCE guards SUM's own NULL-on-zero-rows behavior
-// (unlike the bucketed series, a GROUP BY-less query always returns exactly
-// one row even when nothing matched) — these are "can be 0" fields per
+// Same fields as computePerformanceSeries, no date_trunc bucketing — one row for the whole range.
+// COALESCE guards SUM's NULL-on-zero-rows behavior; these are "can be 0" fields per
 // API-CONTRACT.md, never a real "no data" null.
 async function aggregatePerformance(officeId: string | null, from: string, to: string): Promise<PerformanceAggregate> {
   const [row] = await prisma.$queryRaw<PerformanceAggregate[]>`
@@ -156,9 +136,8 @@ interface QosAggregate {
   delayRatePercent: number | null;
 }
 
-// Same shape as computeQosSeries's ratio fields, no bucketing — these stay
-// null on no-data (a real "unknown", not COALESCE'd to 0, same reasoning as
-// the bucketed series).
+// Same shape as computeQosSeries's ratio fields, no bucketing — stays null on no-data (a real
+// "unknown", never COALESCE'd to 0).
 async function aggregateQos(officeId: string | null, from: string, to: string): Promise<QosAggregate> {
   const [row] = await prisma.$queryRaw<QosAggregate[]>`
     SELECT
@@ -173,9 +152,8 @@ async function aggregateQos(officeId: string | null, from: string, to: string): 
   return row;
 }
 
-// The equal-length period immediately preceding [from, to] — e.g. a 31-day
-// current range gets a 31-day previous range ending the day before `from`,
-// not a calendar-mismatched "previous month."
+// The equal-length period immediately preceding [from, to] — e.g. a 31-day range gets a 31-day
+// previous range ending the day before `from`, not a calendar-mismatched "previous month."
 function previousPeriod(from: string, to: string): { from: string; to: string } {
   const fromDate = new Date(`${from}T00:00:00Z`);
   const toDate = new Date(`${to}T00:00:00Z`);
@@ -187,9 +165,8 @@ function previousPeriod(from: string, to: string): { from: string; to: string } 
 
 // --- CSI (Client Satisfaction Index) ----------------------------------------
 
-// Weights per modules.md's CSI formula — sum to 1.0. Complaints weighted
-// highest as the only direct feedback signal; delay weighted lowest as the
-// most indirect proxy.
+// Weights per modules.md's CSI formula — sum to 1.0. Complaints weighted highest as the only
+// direct feedback signal; delay weighted lowest as the most indirect proxy.
 const CSI_WEIGHTS = { complaint: 0.4, wait: 0.27, processing: 0.2, delay: 0.13 } as const;
 
 interface OfficeQosForCsi {
@@ -198,22 +175,17 @@ interface OfficeQosForCsi {
   avgProcessing: number | null;
   complaintRate: number | null;
   delayRate: number | null;
-  // Raw sums behind complaintRate/delayRate, kept alongside the rate — the
-  // formula still scores on the rate, but the frontend's CSI breakdown
-  // (Phase 4's dashboard polish) shows the raw count instead of a rate, to
-  // avoid "98% Réclamations" reading like a complaint rate instead of a
-  // goodness score.
+  // Raw sums behind complaintRate/delayRate, kept alongside the rate — the CSI breakdown shows
+  // the raw count instead of a rate, to avoid "98% Réclamations" reading like a complaint rate
+  // instead of a goodness score.
   complaintsCountSum: number | null;
   delayedParcelCountSum: number | null;
 }
 
-// One row per office for the period — CSI needs every office's own
-// wait/processing average to compute the cross-office min/max normalization
-// terms (modules.md: "the normalization exists to penalize an office that's
-// worse than its peers"), even though the result is shown on a single
-// office's stat card. Raw fractions here (not the *100 percent form
-// aggregateQos/computeQosSeries return), since the CSI formula operates on
-// 0-1 scores directly.
+// One row per office for the period — CSI needs every office's own wait/processing average to
+// compute the cross-office min/max normalization terms, even though the result is shown on a
+// single office's stat card. Raw fractions here (not the *100 percent form elsewhere), since the
+// CSI formula operates on 0-1 scores directly.
 async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<OfficeQosForCsi[]> {
   return prisma.$queryRaw<OfficeQosForCsi[]>`
     SELECT
@@ -230,17 +202,13 @@ async function aggregateQosByOfficeForCsi(from: string, to: string): Promise<Off
   `;
 }
 
-// One term's contribution to CSI, exposed to the frontend (Phase 4's CSI
-// breakdown card) rather than staying an internal-only intermediate value —
-// `rawValue` is the term's own real-world metric (avg wait/processing
-// minutes, raw complaint/delayed-parcel count for the period; null when this
-// office's period has no underlying data for it), never the normalized 0-1
-// score the formula actually scores on internally — a raw percentage/score
-// reads as ambiguous or, for complaints specifically, actively misleading
-// ("98% Réclamations" reads like a complaint rate, not a goodness score).
-// `weight` is the *renormalized* weight actually applied (0 when the term
-// was dropped) — not the fixed 0.40/0.27/0.20/0.13 from CSI_WEIGHTS, since
-// that's not what actually drove the final number once a term is missing.
+// One term's contribution to CSI, exposed to the frontend rather than staying an internal-only
+// intermediate value. `rawValue` is the term's own real-world metric (avg wait/processing
+// minutes, raw complaint/delayed-parcel count; null when there's no underlying data) — never the
+// normalized 0-1 score the formula scores on internally, which would read as ambiguous or, for
+// complaints, actively misleading ("98% Réclamations" reads like a complaint rate, not a goodness
+// score). `weight` is the *renormalized* weight actually applied (0 when the term was dropped),
+// not the fixed CSI_WEIGHTS value, since that's not what actually drove the final number.
 export interface CsiTermBreakdown {
   rawValue: number | null;
   weight: number;
@@ -265,14 +233,10 @@ const EMPTY_CSI_BREAKDOWN: CsiBreakdown = {
   delay: { rawValue: null, weight: 0 },
 };
 
-// modules.md's CSI formula, including its two documented edge cases:
-// max==min across offices (a term's normalization would divide by zero) —
-// that term is 1.0 for every office, since nobody's worse than anyone else.
-// Missing underlying data (no complaint tracking, zero clientsCount/
-// parcelVolume for the whole period) — that term is dropped and the
-// remaining weights renormalized proportionally, never treated as 0.
-// value is null only when the office has no KpiSnapshot rows at all for the
-// period (every term missing, nothing to renormalize against).
+// modules.md's CSI formula, including its two edge cases: max==min across offices (would divide
+// by zero) — that term is 1.0 for everyone, since nobody's worse than anyone else. Missing
+// underlying data — that term is dropped and remaining weights renormalized proportionally, never
+// treated as 0. value is null only when the office has no KpiSnapshot rows at all for the period.
 export async function computeCsi(officeId: string, from: string, to: string): Promise<CsiResult> {
   const offices = await aggregateQosByOfficeForCsi(from, to);
   const target = offices.find((office) => office.officeId === officeId);
@@ -347,14 +311,10 @@ export interface StatCards {
   avgProcessingTimeMin: StatCard;
   delayRatePercent: StatCard;
   csi: StatCard;
-  // Not part of modules.md's original module C stat-card list — H's own
-  // "single office ratio metrics" menu defines these (ops_count/
-  // active_agents_count, clients_count/active_agents_count) but no module
-  // ever wired them into a UI until now (added deliberately alongside the
-  // CSI breakdown work, not silently). Neutral operational signals, not
-  // "higher is better" or "lower is better" — modules.md itself frames them
-  // as "operational/business signals, not something a client perceives
-  // directly," so the frontend shows their delta un-colored.
+  // Not part of modules.md's original module C stat-card list — H's own "single office ratio
+  // metrics" menu defines these but no module wired them into a UI until now. Neutral operational
+  // signals, not "higher/lower is better" — modules.md frames them as operational signals, not
+  // something a client perceives directly, so the frontend shows their delta un-colored.
   workloadPerAgent: StatCard;
   clientsPerAgent: StatCard;
 }
@@ -364,14 +324,10 @@ interface WorkloadAggregate {
   clientsPerAgent: number | null;
 }
 
-// opsCount/clientsCount/activeAgentsCount are all Postgres `integer`
-// columns, so SUM(...) on each returns `bigint` — a bare `bigint / bigint`
-// truncates (integer division), and casting the *result* to
-// `double precision` afterward can't recover precision already lost. The
-// numerator's own SUM must be cast to `double precision` before the
-// division runs, same pattern aggregateQosByOfficeForCsi's complaintRate/
-// delayRate already use — caught live: 150 ops / 4 agents came back 37, not
-// 37.5, until this was fixed.
+// opsCount/clientsCount/activeAgentsCount are Postgres `integer` columns, so SUM(...) returns
+// `bigint` — a bare `bigint / bigint` truncates, and casting the *result* to `double precision`
+// afterward can't recover precision already lost. The numerator's SUM must be cast before the
+// division runs, same pattern aggregateQosByOfficeForCsi's complaintRate/delayRate already use.
 async function aggregateWorkload(officeId: string | null, from: string, to: string): Promise<WorkloadAggregate> {
   const [row] = await prisma.$queryRaw<WorkloadAggregate[]>`
     SELECT
@@ -390,20 +346,17 @@ function toStatCard(value: number | null, previousValue: number | null): StatCar
 
 export interface StatCardsResult {
   statCards: StatCards;
-  // The current period's CSI breakdown only — a "previous period breakdown"
-  // isn't needed anywhere (Phase 4's CSI card explains the current number,
-  // not a historical one).
+  // The current period's CSI breakdown only — a "previous period breakdown" isn't needed
+  // anywhere; explains the current number, not a historical one.
   csiBreakdown: CsiBreakdown;
-  // The equal-length immediately-preceding range every delta above was
-  // actually computed against (previousPeriod below) — exposed so the
-  // frontend can show what "vs previous period" concretely means instead of
-  // leaving it implicit (Phase 3's dashboard polish).
+  // The equal-length immediately-preceding range every delta above was computed against —
+  // exposed so the frontend can show what "vs previous period" concretely means instead of
+  // leaving it implicit.
   previousPeriod: { from: string; to: string };
 }
 
-// modules.md's module C stat-card list (clients, ops, revenue, wait time,
-// processing time, delay rate, CSI) plus workload/clients per agent (see
-// StatCards' own note). Each current/previous pair comes from the
+// modules.md's module C stat-card list (clients, ops, revenue, wait time, processing time, delay
+// rate, CSI) plus workload/clients per agent. Each current/previous pair comes from the
 // equal-length immediately-preceding period (previousPeriod above).
 export async function computeStatCards(officeId: string, from: string, to: string): Promise<StatCardsResult> {
   const previous = previousPeriod(from, to);
@@ -444,24 +397,18 @@ export interface NetworkDeltas {
 
 export interface NetworkDeltasResult {
   deltas: NetworkDeltas;
-  // Mirrors StatCardsResult's own previousPeriod exactly — the equal-length
-  // immediately-preceding range these deltas were computed against, exposed
-  // for the same reason (so the frontend can show what "vs previous period"
-  // concretely means instead of leaving it implicit). Not generalizing this
-  // to CSI: CSI itself stays a single-office-only concept (see below), this
-  // is only about exposing the same previousPeriod field both results
-  // already compute internally.
+  // Mirrors StatCardsResult's own previousPeriod — the equal-length immediately-preceding range
+  // these deltas were computed against. Not generalized to CSI: CSI stays a single-office-only
+  // concept (see below), this is only about exposing the same previousPeriod field both results
+  // already compute.
   previousPeriod: { from: string; to: string };
 }
 
-// Network view's own "period-over-period deltas, network-wide-only
-// metrics" (modules.md module C) — the same Performance/volume core set
-// computeRanking sorts on, aggregated across every office (officeId: null)
-// instead of per-office. Deliberately not computeStatCards with
-// officeId: null: CSI is a single-office concept (its own cross-office
-// normalization only makes sense scored against one office at a time), and
-// module C never lists a network-wide CSI, so reusing computeStatCards here
-// would force a meaningless field rather than actually generalizing it.
+// Network view's own period-over-period deltas (modules.md module C) — the same Performance/
+// volume core set computeRanking sorts on, aggregated network-wide. Deliberately not
+// computeStatCards with officeId: null: CSI is a single-office concept (its cross-office
+// normalization only makes sense scored against one office at a time), and module C never lists
+// a network-wide CSI.
 export async function computeNetworkDeltas(from: string, to: string): Promise<NetworkDeltasResult> {
   const previous = previousPeriod(from, to);
 
@@ -485,13 +432,10 @@ export interface PeakActivityPoint {
   opsCount: number;
 }
 
-// Day-of-week only — KpiSnapshot never holds hourly rows (F polls /kpis at
-// daily granularity only; periodStart is @db.Date), so the hourly-heatmap
-// path API-CONTRACT.md/modules.md describe can never actually be fed by
-// this cache. opsCount is the activity signal (counter/staffing workload —
-// the same framing module D uses for why ops volume gets forecasted),
-// summed per weekday across the requested range. Office-scoped only — the
-// network view has no peak-activity chart (modules.md).
+// Day-of-week only — KpiSnapshot never holds hourly rows (F polls /kpis at daily granularity
+// only), so an hourly heatmap can never be fed by this cache. opsCount is the activity signal,
+// summed per weekday across the requested range. Office-scoped only — the network view has no
+// peak-activity chart.
 export async function computePeakActivity(officeId: string, from: string, to: string): Promise<PeakActivityPoint[]> {
   return prisma.$queryRaw<PeakActivityPoint[]>`
     SELECT
@@ -508,11 +452,9 @@ export async function computePeakActivity(officeId: string, from: string, to: st
 
 export type RankingSortBy = "clientsCount" | "revenue" | "opsCount";
 
-// Fixed, closed set of column identifiers — never derived from request
-// input beyond selecting one of these three keys, so interpolating the
-// resulting Prisma.Sql into the query text carries no injection risk (same
-// reasoning bulkUpsert.ts documents for its own Prisma.raw table/column
-// names).
+// Fixed, closed set of column identifiers, never derived from request input beyond selecting one
+// of these three keys — safe to interpolate into raw SQL (same reasoning as bulkUpsert.ts's own
+// Prisma.raw table/column names).
 const RANKING_SORT_COLUMNS: Record<RankingSortBy, Prisma.Sql> = {
   clientsCount: Prisma.raw(`"clientsCount"`),
   revenue: Prisma.raw(`"revenue"`),
@@ -528,8 +470,8 @@ export interface RankingRow {
   opsCount: number;
 }
 
-// H's "Performance/volume core set" ranking — "who's doing more," a
-// different question from the QoS-based network-average comparison above.
+// Performance/volume core set ranking — "who's doing more," a different question from the
+// QoS-based network-average comparison above.
 export async function computeRanking(from: string, to: string, sortBy: RankingSortBy = "revenue"): Promise<RankingRow[]> {
   return prisma.$queryRaw<RankingRow[]>`
     SELECT
@@ -555,30 +497,17 @@ export interface PredictedChangeSignal {
   changePercent: number | null;
 }
 
-// H's predicted-change/decline signal (modules.md), generalized to all three
-// predicted metrics — feeds D's per-tab stat cards. officeId: null
-// aggregates across every office, same convention every other function in
-// this file already uses.
+// Predicted-change/decline signal, generalized to all three predicted metrics — officeId: null
+// aggregates across every office, same convention as the rest of this file.
 //
-// A rolling PREDICTION_DAILY_WINDOW_DAYS window on both sides, not a
-// calendar-month comparison — deliberately revised after live testing
-// showed calendar months bias the result: comparing raw sums across
-// months of different lengths (e.g. a 31-day baseline vs a 30-day
-// forecast month) is a built-in few-percent skew that has nothing to do
-// with any real trend, and it affects every office identically regardless
-// of archetype. A fixed-length window on both sides has no such asymmetry
-// by construction, whichever calendar days it happens to land on.
-// predictedValue sums every stored DAILY PredictionSnapshot row (no date
-// filter needed — the DAILY grain already *is* exactly the next
-// PREDICTION_DAILY_WINDOW_DAYS days, by prediction.service.ts's own
-// contract) — safe to sum even though summing a *confidence band* wouldn't
-// be (linearity of expectation covers a plain point value regardless of
-// day-to-day correlation, the same reasoning mock-bi-api's own
-// aggregatePredictionRows.ts documents for its predicted_value field).
-// baselineValue reuses previousPeriod() — the exact same "equal-length
-// immediately-preceding range" helper the stat-card deltas already use,
-// just pointed at the forecast's own window instead of an arbitrary
-// dashboard date range.
+// A rolling PREDICTION_DAILY_WINDOW_DAYS window on both sides, not a calendar-month comparison —
+// comparing raw sums across months of different lengths is a built-in few-percent skew unrelated
+// to any real trend; a fixed-length window has no such asymmetry by construction.
+//
+// predictedValue safely sums every stored DAILY PredictionSnapshot row (linearity of expectation
+// covers a plain point value regardless of day-to-day correlation — summing a *confidence band*
+// wouldn't be safe the same way). baselineValue reuses previousPeriod() against the forecast's
+// own window instead of an arbitrary dashboard date range.
 export async function computePredictedChangeSignal(officeId: string | null, metric: PredictionMetric): Promise<PredictedChangeSignal> {
   const today = new Date();
   const forecastWindow = { from: formatDateOnly(today), to: formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1)) };
@@ -614,15 +543,10 @@ export interface PredictedChangeRankingRow {
   changePercent: number | null;
 }
 
-// Same predicted-change signal as computePredictedChangeSignal above, but
-// broken out per office instead of aggregated across the network — feeds
-// the network forecast view's leaderboard (module D, Phase 3C: top
-// predicted-growth / top predicted-decline offices). Same rolling-window
-// definition, same two queries, just GROUP BY officeId instead of an
-// officeFilter — every office in one round trip rather than N calls to
-// computePredictedChangeSignal. Sorted by changePercent descending (nulls
-// — no baseline data for that office — sort last); the caller reads from
-// either end for "top growth" vs "top decline."
+// Same predicted-change signal as computePredictedChangeSignal, but broken out per office instead
+// of aggregated across the network — GROUP BY officeId instead of officeFilter, every office in
+// one round trip rather than N calls. Sorted by changePercent descending (nulls sort last); the
+// caller reads from either end for "top growth" vs "top decline."
 export async function computePredictedChangeRanking(metric: PredictionMetric): Promise<PredictedChangeRankingRow[]> {
   const today = new Date();
   const forecastWindow = { from: formatDateOnly(today), to: formatDateOnly(addDays(today, env.PREDICTION_DAILY_WINDOW_DAYS - 1)) };

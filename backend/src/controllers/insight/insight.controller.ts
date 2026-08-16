@@ -19,17 +19,15 @@ interface InsightResponseEntry {
 
 export type OfficeInsightsResponse = Record<InsightMetricKey, InsightResponseEntry | null>;
 
-// AIInsight.content is a Json column, always written through
-// insightGeneration.service.ts's own zod-validated upsert — this cast (not
-// a re-validation) is the same "trust our own write path" pattern already
-// used at this API boundary for other Prisma types (e.g. Decimal ->
-// number), never applied to data we didn't write ourselves.
+// AIInsight.content is a Json column, always written through insightGeneration.service.ts's own
+// zod-validated upsert — this cast (not a re-validation) is the same "trust our own write path"
+// pattern already used at this API boundary for other Prisma types, never applied to data we
+// didn't write ourselves.
 function toInsightContent(content: unknown): InsightContent {
   return content as InsightContent;
 }
 
-// Same enum -> response-field-name translation forecast.service.ts's own
-// METRIC_KEYS already uses.
+// Same enum -> response-field-name translation forecast.service.ts's own METRIC_KEYS uses.
 const METRIC_KEYS: Record<PredictionMetric, InsightMetricKey> = {
   [PredictionMetric.CLIENTS_COUNT]: "clientsCount",
   [PredictionMetric.REVENUE]: "revenue",
@@ -40,14 +38,11 @@ function emptyOfficeInsights(): OfficeInsightsResponse {
   return { clientsCount: null, revenue: null, opsCount: null };
 }
 
-// Office view (modules.md module I) — an Office Manager's own office
-// (locked) or an Administrator drilled in from the network view. Unlike
-// dashboard/forecast, there's no network-level insight to fall back to:
-// AIInsight.officeId is required (not nullable), and a per-office narrative
-// ("your office's...") doesn't aggregate meaningfully across offices — same
-// reasoning already applied to network-level confidence bands (modules.md
-// module D). An Administrator must pass ?officeId= explicitly; omitting it
-// is a real validation error, not "show the whole network."
+// Office view — an Office Manager's own office (locked) or an Administrator drilled in from the
+// network view. Unlike dashboard/forecast, there's no network-level insight to fall back to:
+// AIInsight.officeId is required (not nullable), and a per-office narrative doesn't aggregate
+// meaningfully across offices. An Administrator must pass ?officeId= explicitly; omitting it is a
+// real validation error, not "show the whole network."
 export async function getOfficeInsights(req: Request, res: Response): Promise<void> {
   const query = officeInsightsQuerySchema.parse(req.query);
   const officeId = resolveOfficeIdFilter(req, query.officeId);
@@ -69,14 +64,11 @@ export async function getOfficeInsights(req: Request, res: Response): Promise<vo
   res.json({ success: true, data: { insights } });
 }
 
-// Manual "Regenerate insight" (modules.md module I: "same pattern as F's
-// manual BI/ML refresh — for a fresh take without waiting for the next
-// cycle"). An Office Manager may only regenerate their own office's
-// insight; an Administrator may target any office — same body-scoped
-// access check anomaly.controller.ts's detail endpoint already uses.
-// Awaits the real generation attempt (insightGeneration.queue.ts) and lets
-// a failure propagate to the centralized error handler, unlike the eager
-// scheduled scan.
+// Manual "Regenerate insight" — for a fresh take without waiting for the next cycle. An Office
+// Manager may only regenerate their own office's insight; an Administrator may target any office
+// — same body-scoped access check anomaly.controller.ts's detail endpoint uses. Awaits the real
+// generation attempt and lets a failure propagate to the centralized error handler, unlike the
+// eager scheduled scan.
 export async function regenerateInsight(req: Request, res: Response): Promise<void> {
   const user = requireUser(req);
   const body = regenerateInsightSchema.parse(req.body);

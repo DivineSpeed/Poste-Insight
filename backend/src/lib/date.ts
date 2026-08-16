@@ -1,7 +1,4 @@
-// No date library exists in this package (see conventions.md's Dependency
-// version notes for the project's general conservatism about adding one) —
-// three one-line date operations don't justify adding one. Used by the
-// KPI/anomaly poll jobs to compute rolling-window/backfill ranges.
+// No date library in this package — a handful of one-line UTC operations don't justify adding one.
 export function formatDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -24,13 +21,9 @@ export function startOfUtcMonth(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
-// Date.UTC normalizes a month argument outside 0-11 by rolling the year
-// forward/back (month 12 -> January of year+1, month -1 -> December of
-// year-1) — safe here specifically because the day argument is always
-// fixed at 1, unlike a naive "add one month, keep the same day" computation
-// (e.g. Jan 31 + 1 "month" would overflow into March once February can't
-// fit day 31). Used by metrics.service.ts's predicted-change/decline
-// signal to find the nearest full calendar month on either side of today.
+// Date.UTC normalizes an out-of-range month (12 -> January next year, -1 -> December previous
+// year) — safe here since the day argument stays fixed at 1, unlike a naive same-day-next-month
+// computation, which can overflow (Jan 31 + 1 "month" has no Feb 31 to land on).
 export function startOfNextUtcMonth(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 }
@@ -39,9 +32,8 @@ export function startOfPreviousUtcMonth(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1));
 }
 
-// Minute-granularity sibling of subtractDays — the stale-pending analysis
-// sweep's threshold (services/anomaly/anomalyAnalysis.queue.ts) is on the
-// order of minutes, not days.
+// Minute-granularity sibling of subtractDays — some staleness thresholds are measured in minutes,
+// not days.
 export function subtractMinutes(date: Date, minutes: number): Date {
   const result = new Date(date);
   result.setUTCMinutes(result.getUTCMinutes() - minutes);

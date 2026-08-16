@@ -8,9 +8,8 @@ import * as officeService from "../../services/office/office.service";
 import { GRANULARITY_DAILY_MAX_DAYS, GRANULARITY_MONTHLY_MAX_DAYS } from "./dashboard.constants";
 import { networkDashboardQuerySchema, officeDashboardQuerySchema } from "./dashboard.controller.schemas";
 
-// modules.md: "auto-selected from the chosen date range... manual override
-// available." An explicit ?granularity= always wins; otherwise the range's
-// length picks daily/monthly/yearly.
+// Auto-selected from the chosen date range; an explicit ?granularity= always wins, otherwise the
+// range's length picks daily/monthly/yearly.
 function resolveGranularity(from: string, to: string, requested?: Granularity): Granularity {
   if (requested) {
     return requested;
@@ -25,11 +24,10 @@ function resolveGranularity(from: string, to: string, requested?: Granularity): 
   return "yearly";
 }
 
-// Office view (modules.md module C) — an Office Manager's own office
-// (locked) or an Administrator drilled in from the network view. Stat
-// cards, Performance/QoS trend, the QoS network-average overlay (same
-// query as the office's own QoS trend, called with officeId: null), and
-// the day-of-week peak-activity chart.
+// Office view — an Office Manager's own office (locked) or an Administrator drilled in from the
+// network view. Stat cards, Performance/QoS trend, the QoS network-average overlay (same query as
+// the office's own QoS trend, called with officeId: null), and the day-of-week peak-activity
+// chart.
 export async function getOfficeDashboard(req: Request, res: Response): Promise<void> {
   const query = officeDashboardQuerySchema.parse(req.query);
   const officeId = resolveOfficeIdFilter(req, query.officeId);
@@ -66,10 +64,9 @@ export async function getOfficeDashboard(req: Request, res: Response): Promise<v
   });
 }
 
-// Network view (modules.md module C) — Administrator's default landing.
-// Aggregate trend across every office, its own period-over-period deltas
-// (computeNetworkDeltas), and the ranking table. No peak-activity chart —
-// module C only gives that to the office view.
+// Network view — Administrator's default landing. Aggregate trend across every office, its own
+// period-over-period deltas, and the ranking table. No peak-activity chart — that's office-view
+// only.
 export async function getNetworkDashboard(req: Request, res: Response): Promise<void> {
   const query = networkDashboardQuerySchema.parse(req.query);
   const granularity = resolveGranularity(query.from, query.to, query.granularity);

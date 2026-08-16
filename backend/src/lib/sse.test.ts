@@ -2,11 +2,9 @@ import type { Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openSseConnection } from "./sse";
 
-// Returns the mock fns alongside the cast Response — asserting directly on
-// these (rather than via `res.write`, typed against Express's own Response
-// interface) avoids @typescript-eslint/unbound-method, which otherwise
-// flags a bare method reference pulled off a typed interface as an
-// unintentional-`this`-scoping risk.
+// Returns the mock fns alongside the cast Response — asserting on these directly (rather than a
+// typed Response) avoids @typescript-eslint/unbound-method, which flags a bare method reference
+// off a typed interface as an unintentional `this`-scoping risk.
 function createMockResponse() {
   const mocks = {
     writeHead: vi.fn(),

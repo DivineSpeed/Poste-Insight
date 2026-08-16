@@ -38,11 +38,9 @@ export async function getKpis(params: PeriodRangeQueryParams): Promise<KpiRow[]>
   return kpisResponseSchema.parse(data);
 }
 
-// Reuses PeriodRangeQueryParams as-is (no `metric` filter param) — the one
-// caller so far, kpiPredictionsPoll.job.ts's refreshPredictions(), always
-// wants every metric for every office in one call, matching how getKpis()
-// itself is always called unfiltered by the same job. A per-metric filter
-// would be speculative until a real caller needs one.
+// Reuses PeriodRangeQueryParams as-is (no `metric` filter param) — the one caller so far always
+// wants every metric for every office in one call. A per-metric filter would be speculative until
+// a real caller needs one.
 export async function getPredictions(params: PeriodRangeQueryParams): Promise<PredictionRow[]> {
   const query = buildQueryString({
     bureau_id: params.officeId,

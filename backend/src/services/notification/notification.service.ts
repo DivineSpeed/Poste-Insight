@@ -21,15 +21,11 @@ async function createNotification(input: {
   publish("notification.created", notification);
 }
 
-// module F/E: anomaly.flagged fires for every completed analysis, any
-// severity (module E's own live Anomaly Alerts list needs that) — but only
-// Medium/High actually creates a Notification ("Low severity still appears
-// in the list, it just never becomes a Notification"). Recipients: that
-// office's manager(s) + every active Admin. Exported (not called only via
-// registerNotificationSubscribers below) so notification.service.test.ts
-// can await it directly — publish() fires its subscribers synchronously
-// but doesn't wait for their async body, so asserting DB state right after
-// a bare publish() call would race the write.
+// anomaly.flagged fires for every completed analysis, any severity (the live Anomaly Alerts list
+// needs that) — but only Medium/High creates a Notification. Recipients: that office's manager(s)
+// + every active Admin. Exported so notification.service.test.ts can await it directly —
+// publish() fires its subscribers synchronously but doesn't wait for their async body, so
+// asserting DB state right after a bare publish() call would race the write.
 export async function handleAnomalyFlagged(anomaly: Anomaly): Promise<void> {
   const severity = anomaly.severity;
   if (severity !== "MEDIUM" && severity !== "HIGH") {
@@ -54,10 +50,9 @@ export async function handleAnomalyFlagged(anomaly: Anomaly): Promise<void> {
   );
 }
 
-// module B: password_reset.requested always creates a Notification — no
-// severity-style gate, unlike anomaly.flagged. Recipients: every active
-// Admin. Exported for the same directly-awaitable-in-tests reason as
-// handleAnomalyFlagged above.
+// password_reset.requested always creates a Notification — no severity-style gate, unlike
+// anomaly.flagged. Recipients: every active Admin. Exported for the same
+// directly-awaitable-in-tests reason as handleAnomalyFlagged above.
 export async function handlePasswordResetRequested(payload: PasswordResetRequestedPayload): Promise<void> {
   const message = `${payload.fullName} (${payload.email}) a demandé une réinitialisation de mot de passe`;
 
