@@ -19,13 +19,11 @@ interface OfficeRankingTableProps {
   loading: boolean;
 }
 
-// modules.md's network-view ranking table — the whole (unpaginated,
-// backend-sorted) office list for the period, one AntD Table page of 10 at
-// a time client-side (no further data to fetch past what computeRanking
-// already returned in one response). Clicking a row opens that office's own
-// Office view (modules.md: "this is how an Admin reaches a single office's
-// detail, not a filter dropdown") — the parent owns that navigation via
-// onSelectOffice, this component stays presentational.
+// The network-view ranking table — the whole (unpaginated, backend-sorted) office list for the
+// period, one AntD Table page of 10 at a time client-side (no further data to fetch past what
+// computeRanking already returned in one response). Clicking a row opens that office's own
+// Office view — the parent owns that navigation via onSelectOffice, this component stays
+// presentational.
 export function OfficeRankingTable({ ranking, sortBy, onSortByChange, onSelectOffice, loading }: OfficeRankingTableProps) {
   const { t } = useTranslation();
 

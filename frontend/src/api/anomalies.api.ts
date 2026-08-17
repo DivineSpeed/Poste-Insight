@@ -2,13 +2,11 @@ import type { AnomalySeverity } from "./enums.generated";
 import { ANOMALIES_ROUTES } from "./anomalies.api.constants";
 import { apiRequest } from "./http";
 
-// Mirrors anomaly.controller.ts's toAnomalyResponse — anomalyScore is a
-// plain number here, not Prisma's Decimal (which serializes to a string by
-// default; the backend converts it explicitly before it ever reaches this
-// client). Only ever a COMPLETED anomaly (module I: a still-PENDING row is
-// invisible everywhere until analysis finishes), so description/severity/
-// patternInsight are typed nullable (matching the DB schema) but never
-// actually null on a row this endpoint returns.
+// Mirrors anomaly.controller.ts's toAnomalyResponse — anomalyScore is a plain number here, not
+// Prisma's Decimal (converted explicitly before it ever reaches this client). Only ever a
+// COMPLETED anomaly (a still-PENDING row is invisible everywhere until analysis finishes), so
+// description/severity/patternInsight are typed nullable but never actually null on a row this
+// endpoint returns.
 export interface AnomalySummary {
   id: string;
   officeId: string;
@@ -20,11 +18,9 @@ export interface AnomalySummary {
   patternInsight: string | null;
 }
 
-// A `type`, not `interface` — apiRequest's `query` option requires
-// assignability to Record<string, ...>, which only a `type` alias gets
-// (TypeScript's "implicit index signature" compatibility doesn't apply to
-// `interface` declarations). Matches ListUsersParams's own shape for the
-// same reason (there, a z.infer<...> already produces a `type`).
+// A `type`, not `interface` — apiRequest's `query` option requires assignability to
+// Record<string, ...>, which only a `type` alias gets. Matches ListUsersParams's own shape for
+// the same reason.
 export type ListAnomaliesParams = {
   officeId?: string;
   severity?: AnomalySeverity[];

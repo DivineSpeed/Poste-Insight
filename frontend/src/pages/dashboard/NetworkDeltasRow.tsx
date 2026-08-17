@@ -11,11 +11,9 @@ interface DeltaCardConfig {
   formatValue: (value: number) => string;
 }
 
-// The network-wide Performance/volume core set (modules.md module C) — the
-// same 3 metrics RankingTable sorts on, network-wide instead of per-office.
-// No CSI here (see NetworkDeltas' own note) and no workload/clients-per-agent
-// (those are office-level operational signals, never generalized network-
-// wide anywhere in modules.md).
+// The network-wide Performance/volume core set — the same 3 metrics RankingTable sorts on,
+// network-wide instead of per-office. No CSI here and no workload/clients-per-agent (those are
+// office-level operational signals, never generalized network-wide).
 const DELTA_CARD_CONFIG: DeltaCardConfig[] = [
   { key: "clientsCount", labelKey: "dashboard.network.deltas.clientsCount", formatValue: numberFormatter },
   { key: "opsCount", labelKey: "dashboard.network.deltas.opsCount", formatValue: numberFormatter },

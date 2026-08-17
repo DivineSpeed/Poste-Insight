@@ -23,23 +23,18 @@ export function useAnomaly(id: string) {
   });
 }
 
-// Module E: "new anomalies appear... without a refresh" — rather than
-// silently mutating whatever page/filter is currently on screen (a live
-// insert would be actively confusing past page 1, or under a filter it
-// doesn't match), this only tracks a count of not-yet-seen matching
-// anomalies; the caller (AnomaliesListPage) decides what "acknowledging"
-// them means (reset to page 1 + refetch).
+// Rather than silently mutating whatever page/filter is currently on screen (a live insert would
+// be actively confusing past page 1, or under a filter it doesn't match), this only tracks a
+// count of not-yet-seen matching anomalies; the caller decides what "acknowledging" them means
+// (reset to page 1 + refetch).
 //
-// An Office Manager's stream connection is already office-scoped
-// server-side (anomaly.controller.ts's stream), but an Admin's isn't — so
-// officeId is re-checked here too, or an Admin filtered to one office
-// would see "N new" for an anomaly in a different office the filter
-// already excludes.
+// An Office Manager's stream connection is already office-scoped server-side, but an Admin's
+// isn't — so officeId is re-checked here too, or an Admin filtered to one office would see "N
+// new" for an anomaly in a different office the filter already excludes.
 export function useNewAnomaliesBanner(officeId?: string): { newCount: number; clear: () => void } {
-  // "Adjusting state when a prop changes," React's own recommended
-  // during-render pattern (react.dev/learn/you-might-not-need-an-effect)
-  // rather than an effect + setState — react-hooks/set-state-in-effect
-  // flags the effect version as an avoidable cascading render.
+  // "Adjusting state when a prop changes," React's own recommended during-render pattern rather
+  // than an effect + setState — react-hooks/set-state-in-effect flags the effect version as an
+  // avoidable cascading render.
   const [trackedOfficeId, setTrackedOfficeId] = useState(officeId);
   const [newCount, setNewCount] = useState(0);
   if (officeId !== trackedOfficeId) {

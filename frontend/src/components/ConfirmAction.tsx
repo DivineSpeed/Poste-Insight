@@ -15,14 +15,12 @@ interface ConfirmActionProps {
   children?: ReactNode;
 }
 
-// Tooltip + optional Popconfirm + a trigger, composed once so every
-// row/detail action (an icon button, or — for the status column — a
-// Switch passed as children) gets the same confirm-then-act shape instead
-// of hand-wiring Tooltip/Popconfirm at every call site. Omitting
-// confirmTitle renders a plain tooltip with no confirm step (e.g. "view",
-// which is harmless and idempotent) — onClick fires directly in that case.
-// AntD's fr_FR locale (see main.tsx) already supplies Popconfirm's
-// OK/Cancel button text, so no okText/cancelText props are needed here.
+// Tooltip + optional Popconfirm + a trigger, composed once so every row/detail action (an icon
+// button, or — for the status column — a Switch passed as children) gets the same
+// confirm-then-act shape instead of hand-wiring Tooltip/Popconfirm at every call site. Omitting
+// confirmTitle renders a plain tooltip with no confirm step (e.g. "view", harmless and
+// idempotent) — onClick fires directly in that case. AntD's fr_FR locale already supplies
+// Popconfirm's OK/Cancel button text, so no okText/cancelText props are needed here.
 export function ConfirmAction({
   tooltip,
   icon,

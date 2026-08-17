@@ -12,27 +12,21 @@ interface PeakActivityChartProps {
   data: PeakActivityPoint[];
 }
 
-// Day-of-week bar chart (modules.md/metrics.service.ts's computePeakActivity)
-// — KpiSnapshot never holds hourly rows, so the hourly-heatmap path
-// API-CONTRACT.md/modules.md describe can never actually be fed by this
-// cache. A "which days run busiest" quick-glance read, not a trend over
-// time like TrendChart's line charts, so it gets its own simpler chart
-// shape rather than reusing TrendChart. dayOfWeek is 0 = Sunday .. 6 =
-// Saturday (Postgres's own EXTRACT(DOW ...) numbering, see
-// PeakActivityPoint) — days[] is indexed the same way, not reordered to a
-// Monday-first week, so no remapping is needed between the two. The title
-// renders as a real DOM element (not ECharts' own canvas-drawn title, unlike
-// TrendChart) so InfoTooltipIcon has something to anchor next to in both the
-// empty and real-data branches alike.
+// Day-of-week bar chart — KpiSnapshot never holds hourly rows, so an hourly heatmap can never be
+// fed by this cache. A "which days run busiest" quick-glance read, not a trend over time like
+// TrendChart's line charts, so it gets its own simpler chart shape. dayOfWeek is 0 = Sunday .. 6
+// = Saturday (Postgres's own EXTRACT(DOW ...) numbering) — days[] is indexed the same way, so no
+// remapping is needed. The title renders as a real DOM element (not ECharts' own canvas-drawn
+// title, unlike TrendChart) so InfoTooltipIcon has something to anchor next to in both the empty
+// and real-data branches alike.
 export function PeakActivityChart({ data }: PeakActivityChartProps) {
   const { t } = useTranslation();
   const title = t("dashboard.office.peakActivity.title");
   const tooltipAriaLabel = t("dashboard.office.peakActivity.tooltipAriaLabel");
   const days = t("dashboard.office.peakActivity.days", { returnObjects: true }) as string[];
 
-  // Mirrors CsiStatCard's own tooltip shape exactly (intro line + an
-  // icon-labeled list) — a dense paragraph reads badly in a tooltip, the
-  // same complaint already raised and fixed once for CsiStatCard's.
+  // Mirrors CsiStatCard's own tooltip shape exactly (intro line + an icon-labeled list) — a
+  // dense paragraph reads badly in a tooltip.
   const infoTooltip = (
     <div>
       <div>{t("dashboard.office.peakActivity.tooltipIntro")}</div>
@@ -75,12 +69,10 @@ export function PeakActivityChart({ data }: PeakActivityChartProps) {
       {
         type: "bar",
         barMaxWidth: 24,
-        // Emphasis, not a value ramp: the single busiest day keeps the
-        // series' own brand-navy color, every other bar is de-emphasized to
-        // the same muted gray TrendChart's network-average line already
-        // uses — "highlight one, gray the rest" rather than shading every
-        // bar darker-where-bigger (which would double-encode magnitude,
-        // already shown by bar height, as color too).
+        // Emphasis, not a value ramp: the single busiest day keeps the series' own brand-navy
+        // color, every other bar is de-emphasized to the same muted gray TrendChart's
+        // network-average line already uses — "highlight one, gray the rest" rather than shading
+        // every bar darker-where-bigger (which would double-encode magnitude as color too).
         data: values.map((value) => ({
           value,
           itemStyle: {

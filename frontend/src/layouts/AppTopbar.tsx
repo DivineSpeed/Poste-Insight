@@ -12,16 +12,12 @@ import styles from "./AppTopbar.module.css";
 
 const { Title } = Typography;
 
-// Page title looked up from NAV_ITEMS by the current path — no second,
-// separately-maintained route-title map (see navItems.tsx). The account
-// corner is just UserAvatar — name/role dropped from always-visible inline
-// text (no hover tooltip either, per explicit feedback — the avatar's
-// aria-label still carries name/role for assistive tech), and logout moved
-// into a click-revealed panel (AntD's Dropdown popupRender, not its menu
-// items API — see below). Logout itself stays confirm-gated via the
-// existing ConfirmAction, same as deactivate/force-logout/delete, since a
-// stray click here ends a whole session — that safety property doesn't
-// change, just where it lives.
+// Page title looked up from NAV_ITEMS by the current path — no second, separately-maintained
+// route-title map. The account corner is just UserAvatar (no name/role text, no hover tooltip —
+// the avatar's aria-label still carries name/role for assistive tech), and logout moved into a
+// click-revealed panel (AntD's Dropdown popupRender, not its menu items API — see below). Logout
+// itself stays confirm-gated via the existing ConfirmAction, same as deactivate/force-logout/
+// delete, since a stray click here ends a whole session.
 export function AppTopbar() {
   const { t } = useTranslation();
   const { user } = useAuth();

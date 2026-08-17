@@ -4,10 +4,9 @@ import type { LoginCredentials, RequestPasswordResetInput } from "../api/auth.ap
 
 export const SESSION_QUERY_KEY = ["session"];
 
-// staleTime: Infinity — the session never goes stale on its own. It only
-// ever changes via an explicit setQueryData: useLogin/useLogout's own
-// onSuccess, or http.ts's 401 handler. No client-side polling for session
-// validity — see conventions.md's Protected/role-gated routing section.
+// staleTime: Infinity — the session never goes stale on its own. It only ever changes via an
+// explicit setQueryData: useLogin/useLogout's own onSuccess, or http.ts's 401 handler. No
+// client-side polling for session validity.
 export function useSession() {
   return useQuery({
     queryKey: SESSION_QUERY_KEY,

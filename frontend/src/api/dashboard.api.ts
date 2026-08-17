@@ -3,10 +3,9 @@ import { apiRequest } from "./http";
 
 export type Granularity = "daily" | "monthly" | "yearly";
 
-// Mirrors metrics.service.ts's StatCard shape exactly — value/previousValue
-// are the equal-length current/previous period aggregates, deltaPercent is
-// null whenever computeDelta couldn't compute a meaningful change (no prior
-// data, or a previous value of 0).
+// Mirrors metrics.service.ts's StatCard shape exactly — value/previousValue are the equal-length
+// current/previous period aggregates, deltaPercent is null whenever no meaningful change could
+// be computed (no prior data, or a previous value of 0).
 export interface StatCard {
   value: number | null;
   previousValue: number | null;
@@ -25,14 +24,11 @@ export interface StatCards {
   clientsPerAgent: StatCard;
 }
 
-// One CSI term's contribution — rawValue is the term's own real-world
-// number (raw complaint/delayed-parcel count, avg wait/processing minutes),
-// never the normalized 0-1 score the formula scores on internally (see
-// metrics.service.ts's CsiTermBreakdown — a score/percentage reads as
-// ambiguous or, for complaints specifically, actively misleading). null
-// when this office's period had no underlying data for the term (dropped,
-// weights renormalized among the rest). weight is the renormalized weight
-// actually applied (0 when dropped), not the fixed 0.40/0.27/0.20/0.13.
+// One CSI term's contribution — rawValue is the term's own real-world number (raw
+// complaint/delayed-parcel count, avg wait/processing minutes), never the normalized 0-1 score
+// the formula scores on internally. null when this office's period had no underlying data for
+// the term (dropped, weights renormalized among the rest). weight is the renormalized weight
+// actually applied (0 when dropped), not the fixed CSI weight.
 export interface CsiTermBreakdown {
   rawValue: number | null;
   weight: number;
@@ -99,12 +95,9 @@ export async function getOfficeDashboard(params: GetOfficeDashboardParams): Prom
   return apiRequest<OfficeDashboard>(DASHBOARD_ROUTES.OFFICE, { query: params });
 }
 
-// Network view's own "period-over-period deltas, network-wide-only
-// metrics" (modules.md module C) — the same Performance/volume core set
-// RankingRow sorts on, network-wide. No CSI: modules.md/metrics.service.ts
-// deliberately never generalize CSI to a network-wide value (its cross-
-// office normalization only makes sense scored against one office at a
-// time).
+// Network view's own period-over-period deltas — the same Performance/volume core set RankingRow
+// sorts on, network-wide. No CSI: it's deliberately never generalized to a network-wide value
+// (its cross-office normalization only makes sense scored against one office at a time).
 export interface NetworkDeltas {
   clientsCount: StatCard;
   opsCount: StatCard;

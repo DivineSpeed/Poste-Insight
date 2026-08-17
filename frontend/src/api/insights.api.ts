@@ -29,9 +29,7 @@ export interface GetOfficeInsightsResponse {
   insights: OfficeInsights;
 }
 
-// A `type`, not `interface` — same reasoning as forecasts.api.ts's
-// GetOfficeForecastParams (apiRequest's `query` option needs the implicit
-// index-signature compatibility only a `type` alias gets).
+// A `type`, not `interface` — same reasoning as forecasts.api.ts's GetOfficeForecastParams.
 export type GetOfficeInsightsParams = {
   officeId?: string;
 };

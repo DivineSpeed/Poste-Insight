@@ -2,13 +2,11 @@
    height: 100vh with only .content scrolling internally, so this sits
    outside the scrolling region entirely as a plain flex-column sibling,
    always visible by construction. */
-/* 3-column grid, not flex + justify-content: center — a flex row centers
-   its items as a *group*, which would drift off-center the moment the
-   right-aligned support link adds its own width. Two equal 1fr tracks on
-   either side of an auto-sized center column is what makes the copyright
-   land at the bar's true center regardless of the link's width; the empty
-   first grid cell (AppFooter.tsx's leading <span/>) is what gives the
-   left track something to actually be equal *to*. */
+/* 3-column grid, not flex + justify-content: center — a flex row centers its items as a
+   *group*, which would drift off-center the moment the right-aligned support link adds its own
+   width. Two equal 1fr tracks on either side of an auto-sized center column is what makes the
+   copyright land at the bar's true center; the empty first grid cell (AppFooter.tsx's leading
+   <span/>) gives the left track something to actually be equal *to*. */
 .footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

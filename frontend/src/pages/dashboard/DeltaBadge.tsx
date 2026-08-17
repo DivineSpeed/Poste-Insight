@@ -9,12 +9,9 @@ const { Text } = Typography;
 
 interface DeltaBadgeProps {
   deltaPercent: number | null;
-  /** Whether an increase in this metric is a good thing. `null` for a
-   * neutral/operational metric with no documented "good" direction
-   * (workload/clients per agent — modules.md frames these as operational
-   * signals, not something with a clear better/worse side) — shown
-   * un-colored, direction only, rather than forcing a judgment the docs
-   * don't support. */
+  /** Whether an increase in this metric is a good thing. `null` for a neutral/operational metric
+   * with no documented "good" direction — shown un-colored, direction only, rather than forcing
+   * a judgment the docs don't support. */
   higherIsBetter: boolean | null;
   /** The equal-length immediately-preceding range this delta was actually
    * computed against (metrics.service.ts's previousPeriod()) — rendered as
@@ -28,10 +25,9 @@ interface DeltaBadgeProps {
   caption?: ReactNode;
 }
 
-// Extracted once CsiStatCard became a second real caller (StatCardsRow's
-// plain cards were the first) — same delta-coloring rule for every stat
-// card, CSI included. `caption` generalizes it for a third caller
-// (ForecastStatCards) whose "what am I compared to" isn't a date range.
+// Extracted once CsiStatCard became a second real caller — same delta-coloring rule for every
+// stat card, CSI included. `caption` generalizes it for a third caller whose "what am I compared
+// to" isn't a date range.
 export function DeltaBadge({ deltaPercent, higherIsBetter, previousPeriod, caption }: DeltaBadgeProps) {
   const { t } = useTranslation();
 

@@ -8,11 +8,8 @@ interface SeverityTagProps {
   severity: AnomalySeverity;
 }
 
-// Severity is state-like (unlike RoleTag's identity pill), same reasoning
-// as UserDetailDrawer's activity-log tags — AntD's own preset Tag colors
-// are the right fit, no custom CSS needed. Two real callers from the start
-// (AnomaliesListPage's list column, AnomalyDetailDrawer's header), not a
-// speculative extraction.
+// Severity is state-like (unlike RoleTag's identity pill), same reasoning as UserDetailDrawer's
+// activity-log tags — AntD's own preset Tag colors are the right fit, no custom CSS needed.
 const SEVERITY_STYLE: Record<AnomalySeverity, { color: string; icon: ReactNode }> = {
   LOW: { color: "success", icon: <CheckCircleOutlined /> },
   MEDIUM: { color: "warning", icon: <WarningOutlined /> },

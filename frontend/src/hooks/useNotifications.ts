@@ -7,14 +7,11 @@ import { useSse } from "./useSse";
 export const NOTIFICATIONS_LIST_KEY = ["notifications", "list"];
 const notificationsListKey = (pageSize: number) => [...NOTIFICATIONS_LIST_KEY, pageSize];
 
-// A "Load more" button (not a dedicated full inbox page — module F: no
-// separate Notifications route exists) appends pages into one growing,
-// still-scrollable list rather than replacing them — useInfiniteQuery is
-// the natural fit (first use in this codebase; every other list here is
-// server-paginated Table/local-page-state, not append-on-demand).
-// getNextPageParam reads total/page/pageSize from the response itself
-// (already returned by GET /notifications) rather than tracking a separate
-// "have we reached the end" flag.
+// A "Load more" button (not a dedicated full inbox page) appends pages into one growing,
+// still-scrollable list rather than replacing them — useInfiniteQuery is the natural fit (every
+// other list here is server-paginated Table/local-page-state, not append-on-demand).
+// getNextPageParam reads total/page/pageSize from the response itself rather than tracking a
+// separate "have we reached the end" flag.
 export function useNotificationsList(pageSize: number) {
   return useInfiniteQuery({
     queryKey: notificationsListKey(pageSize),
@@ -41,16 +38,12 @@ export function useMarkAllNotificationsAsRead() {
   });
 }
 
-// Live arrivals refetch rather than hand-merge into the cached pages — the
-// same "rare event, not worth manual cache surgery" reasoning
-// useInsights.ts's useRegenerateInsight already applies. Invalidating an
-// infinite query refetches every page already loaded (not just the first),
-// so a "Load more"-expanded list stays fully consistent, not just its first
-// page — still reads as instant to the user for a handful of loaded pages.
-// Deliberately unlike AnomaliesListPage's own un-merged "N new" banner (a
-// busy, filtered table where an unannounced live insert would be
-// disorienting) — a small bell badge doesn't have that problem, so it
-// updates without requiring a click.
+// Live arrivals refetch rather than hand-merge into the cached pages — a rare event, not worth
+// manual cache surgery. Invalidating an infinite query refetches every page already loaded (not
+// just the first), so a "Load more"-expanded list stays fully consistent — still reads as
+// instant to the user for a handful of loaded pages. Deliberately unlike AnomaliesListPage's own
+// un-merged "N new" banner (a busy, filtered table where an unannounced live insert would be
+// disorienting) — a small bell badge doesn't have that problem.
 export function useNotificationsLiveUpdates(): void {
   const queryClient = useQueryClient();
   useSse<NotificationItem>(NOTIFICATIONS_ROUTES.STREAM, "notification.created", () => {

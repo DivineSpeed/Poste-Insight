@@ -4,10 +4,9 @@ import type { ApiErrorBody, ApiSuccessBody } from "./http.types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-// The one other thing besides fetch() that needs an absolute backend URL —
-// EventSource (hooks/useSse.ts) can't go through apiRequest itself (it's
-// not a fetch call), but still needs the same VITE_API_BASE_URL join this
-// file already owns, rather than a second hardcoded copy.
+// The one other thing besides fetch() that needs an absolute backend URL — EventSource
+// (hooks/useSse.ts) can't go through apiRequest itself, but still needs the same
+// VITE_API_BASE_URL join this file already owns, rather than a second hardcoded copy.
 export function getApiUrl(path: string): string {
   return `${BASE_URL}${path}`;
 }
@@ -15,9 +14,8 @@ export function getApiUrl(path: string): string {
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  // An array value serializes as a repeated key (?severity=HIGH&severity=MEDIUM),
-  // matching Express's own query-parser shape — first real need: anomalies'
-  // severity filter (listAnomaliesQuerySchema.severity accepts one-or-more).
+  // An array value serializes as a repeated key (?severity=HIGH&severity=MEDIUM), matching
+  // Express's own query-parser shape.
   query?: Record<string, string | number | boolean | string[] | undefined>;
 }
 
@@ -42,14 +40,11 @@ function buildUrl(path: string, query: RequestOptions["query"]): string {
   return queryString ? `${BASE_URL}${path}?${queryString}` : `${BASE_URL}${path}`;
 }
 
-// The single place that knows about VITE_API_BASE_URL, sends the JWT
-// cookie (credentials: "include"), and unwraps the locked
-// { success, data } / { success: false, error } shape from
-// implementation-plan.md. Nothing above this layer touches fetch or the
-// response envelope directly — see conventions.md's API-client layer.
-// `query` centralizes GET param serialization here too (first real need:
-// GET /users' search/filter/sort/pagination params) rather than each
-// <resource>.api.ts file hand-building its own query string.
+// The single place that knows about VITE_API_BASE_URL, sends the JWT cookie
+// (credentials: "include"), and unwraps the locked { success, data } / { success: false, error }
+// shape. Nothing above this layer touches fetch or the response envelope directly. `query`
+// centralizes GET param serialization here too, rather than each <resource>.api.ts file
+// hand-building its own query string.
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await fetch(buildUrl(path, options.query), {
     method: options.method ?? "GET",
@@ -61,10 +56,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const body = (await response.json()) as ApiSuccessBody<T> | ApiErrorBody;
 
   if (!body.success) {
-    // Any 401, from any call — not just /auth/me — means the session is no
-    // longer valid (deactivation/force-logout/expiry). Clearing the cached
-    // session here, rather than navigating imperatively, lets
-    // ProtectedRoute redirect on its own next render — see conventions.md.
+    // Any 401, from any call — not just /auth/me — means the session is no longer valid
+    // (deactivation/force-logout/expiry). Clearing the cached session here, rather than
+    // navigating imperatively, lets ProtectedRoute redirect on its own next render.
     if (response.status === 401) {
       queryClient.setQueryData(["session"], null);
     }

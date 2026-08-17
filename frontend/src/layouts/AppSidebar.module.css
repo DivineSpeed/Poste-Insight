@@ -2,25 +2,15 @@
   position: sticky;
   top: 0;
   height: 100vh;
-  /* The base fill itself comes from antdTheme.ts's Layout.siderBg component
-     token, not a background-color here — see AppSidebar.tsx's comment on
-     why (AntD's own injected theme CSS avoids a same-color repaint race
-     this file's external stylesheet can't). Everything below is
-     background-image layers only, painted on top of that token's color
-     rather than competing with it, so none of it carries that race risk —
-     worst case a layer paints a beat late, never a wrong base color.
-     Layers, front to back: a soft brand-yellow glow anchored behind the
-     logo badge (color-mix, same derived-tint technique as the diamond
-     marker's own glow — never a hand-picked rgba for a brand color); a
-     diagonal darkening wash toward the bottom corner for real depth
-     (rgba(0,0,0,...) directly, same as SHADOWS.lg's own literal
-     black-alpha value — a shading overlay, not a brand color, so it isn't
-     derived from a token the way BRAND_COLORS/NEUTRAL_COLORS are); and,
-     furthest back, a faint repeating diamond lattice (two crossed
-     repeating-linear-gradients — the same 45deg diamond shape as the
-     signature motif, as a tiled texture rather than a single marker) —
-     a preview to compare against the glow/wash alone, on-brand rather
-     than a new decorative language, so it layers in cleanly if kept. */
+  /* The base fill comes from antdTheme.ts's Layout.siderBg component token, not a
+     background-color here — AntD's own injected theme CSS avoids a same-color repaint race an
+     external stylesheet can't. Everything below is background-image layers only, painted on top
+     of that token's color, so none of it carries that race risk.
+     Layers, front to back: a soft brand-yellow glow behind the logo badge (color-mix, same
+     derived-tint technique as the diamond marker's own glow); a diagonal darkening wash toward
+     the bottom corner for depth (a plain rgba(0,0,0,...) shading overlay, not a brand color, so
+     not token-derived); and, furthest back, a faint repeating diamond lattice (two crossed
+     repeating-linear-gradients, the same 45deg shape as the signature motif) as a tiled texture. */
   background-image: radial-gradient(circle at 40px 32px, color-mix(in srgb, var(--brand-yellow) 16%, transparent) 0%, transparent 55%),
     linear-gradient(160deg, transparent 0%, rgba(0, 0, 0, 0.22) 100%),
     repeating-linear-gradient(45deg, transparent, transparent 21px, rgba(255, 255, 255, 0.04) 21px, rgba(255, 255, 255, 0.04) 22px),
@@ -45,9 +35,8 @@
 }
 
 /* Diamond frame — same shape as the yellow selected-item marker below and
-   LoginPage.module.css's decorative diamonds. Sharp corners, not rounded
-   (confirmed with the user). Rotated 45deg; the logo image counter-rotates
-   so it stays upright inside the frame. */
+   LoginPage.module.css's decorative diamonds. Sharp corners, not rounded. Rotated 45deg; the
+   logo image counter-rotates so it stays upright inside the frame. */
 .brandLogoBadge {
   flex-shrink: 0;
   width: 34px;
@@ -105,13 +94,10 @@
   font-weight: 600;
 }
 
-/* Signature motif: the small yellow diamond already used decoratively on
-   LoginPage (echoing the logo's own three-diamond calligraphic mark),
-   reused here to mark the actual current page instead of AntD's default
-   selected-item bar — see conventions.md's Design system subsection. A
-   soft glow (color-mix, same derived-tint technique as every other brand
-   tint in this app — never a second hand-picked rgba) gives it more
-   presence than the plain flat dot previously had. */
+/* Signature motif: the small yellow diamond already used decoratively on LoginPage (echoing the
+   logo's own three-diamond calligraphic mark), reused here to mark the actual current page
+   instead of AntD's default selected-item bar. A soft glow (color-mix, same derived-tint
+   technique as every other brand tint in this app) gives it more presence than a plain flat dot. */
 .menu :global(.ant-menu-item-selected)::before {
   content: "";
   position: absolute;

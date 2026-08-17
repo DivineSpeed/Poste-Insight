@@ -21,9 +21,9 @@ vi.mock("../api/auth.api", () => ({
   requestPasswordReset: vi.fn(),
 }));
 
-// The bell (rendered inside AppTopbar since Phase 7) fetches its own list
-// on mount and opens a live SSE connection — both need a mock here too,
-// same as any other test rendering a page/layout that includes it.
+// The bell (rendered inside AppTopbar) fetches its own list on mount and opens a live SSE
+// connection — both need a mock here too, same as any other test rendering a page/layout that
+// includes it.
 vi.mock("../api/notifications.api", () => ({
   listNotifications,
   markNotificationAsRead: vi.fn(),
@@ -65,9 +65,8 @@ describe("AppTopbar", () => {
     renderTopbar("/users");
 
     expect(await screen.findByText("Utilisateurs")).toBeInTheDocument();
-    // Name/role are no longer always-visible text — they're the avatar
-    // trigger's accessible name (also its hover Tooltip content), not a
-    // separate visible span (see AppTopbar.tsx's "takes too much space" fix).
+    // Name/role aren't always-visible text — they're the avatar trigger's accessible name (also
+    // its hover Tooltip content), not a separate visible span.
     expect(await screen.findByRole("button", { name: "Jane Admin — Administrateur" })).toBeInTheDocument();
   });
 

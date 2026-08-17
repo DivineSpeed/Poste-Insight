@@ -5,9 +5,9 @@ import { AppSidebar } from "./AppSidebar";
 import { AppTopbar } from "./AppTopbar";
 import styles from "./AppShell.module.css";
 
-// The persistent chrome around every authenticated page — nested as one
-// layout route in AppRoutes.tsx (wrapped once in ProtectedRoute, instead of
-// every page repeating it), rendering the current page via <Outlet/>.
+// The persistent chrome around every authenticated page — nested as one layout route (wrapped
+// once in ProtectedRoute, instead of every page repeating it), rendering the current page via
+// <Outlet/>.
 export function AppShell() {
   return (
     <Layout className={styles.shell}>

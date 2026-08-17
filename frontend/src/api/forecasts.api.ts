@@ -13,11 +13,9 @@ export interface MetricForecast {
   monthly: ForecastPoint[];
 }
 
-// Mirrors forecast.service.ts's OfficeForecast exactly — one entry per
-// predicted metric, each carrying both stored granularities plus whatever
-// confidence band the BI/ML API sent (null per point, not just per office,
-// since that's how the backend forwards it — see ForecastChart.tsx for how
-// a whole-office "no CI" note is actually derived from this).
+// Mirrors forecast.service.ts's OfficeForecast exactly — one entry per predicted metric, each
+// carrying both stored granularities plus whatever confidence band the BI/ML API sent (null per
+// point, not just per office, since that's how the backend forwards it).
 export interface OfficeForecast {
   clientsCount: MetricForecast;
   revenue: MetricForecast;
@@ -34,10 +32,8 @@ export interface NetworkMetricForecast {
   monthly: NetworkForecastPoint[];
 }
 
-// No confidence fields at all (not just null) — modules.md: an individual
-// office's band isn't meaningfully summable across offices, so the network
-// view's forecast never carries one, mirroring forecast.service.ts's
-// NetworkForecast type exactly.
+// No confidence fields at all (not just null) — an individual office's band isn't meaningfully
+// summable across offices, so the network view's forecast never carries one.
 export interface NetworkForecast {
   clientsCount: NetworkMetricForecast;
   revenue: NetworkMetricForecast;
@@ -63,9 +59,8 @@ export interface GetOfficeForecastResponse {
   predictedChangeSignals: PredictedChangeSignals;
 }
 
-// A `type`, not `interface` — apiRequest's `query` option needs the implicit
-// index-signature compatibility only a `type` alias gets (same reasoning as
-// dashboard.api.ts's GetOfficeDashboardParams).
+// A `type`, not `interface` — apiRequest's `query` option needs the implicit index-signature
+// compatibility only a `type` alias gets.
 export type GetOfficeForecastParams = {
   officeId?: string;
 };

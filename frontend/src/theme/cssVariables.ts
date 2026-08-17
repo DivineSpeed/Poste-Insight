@@ -1,10 +1,8 @@
 import { BORDER_RADIUS, BRAND_COLORS, NEUTRAL_COLORS, ON_DARK_COLORS, SHADOWS, SPACING, TRANSITIONS } from "./tokens";
 
-// Exposes every theme/tokens.ts value as a CSS custom property so CSS
-// Modules can reference it (e.g. `background-color: var(--brand-yellow);`,
-// `padding: var(--space-lg);`) without a second, hand-typed copy —
-// tokens.ts stays the one edited source, this just makes it reachable from
-// plain CSS too. One `--<prefix>-<key>` property per token-object entry,
+// Exposes every theme/tokens.ts value as a CSS custom property so CSS Modules can reference it
+// (e.g. `background-color: var(--brand-yellow);`) without a second, hand-typed copy — tokens.ts
+// stays the one edited source. One `--<prefix>-<key>` property per token-object entry,
 // kebab-cased from the camelCase key.
 function setProperties(prefix: string, tokens: Record<string, string>): void {
   for (const [key, value] of Object.entries(tokens)) {

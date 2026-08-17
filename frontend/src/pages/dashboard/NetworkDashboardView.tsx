@@ -20,15 +20,13 @@ interface NetworkDashboardViewProps {
   onSelectOffice: (officeId: string) => void;
 }
 
-// Module C's network view (modules.md) — Admin's default landing. Same
-// header shape (date range + granularity) as OfficeDashboardView, same
-// 3-tab split for the same reason (Overview vs. Performance vs. Quality of
-// Service each getting the full page rather than everything stacked), but
-// Overview here carries the network-wide deltas + ranking table instead of
-// stat cards + peak activity (neither CSI nor peak-activity generalize
-// network-wide — see NetworkDeltas' own note and modules.md's peak-activity
-// paragraph). Doesn't own office-drill-in navigation itself — reports the
-// selection upward via onSelectOffice, so this stays a pure data view.
+// Network view — Admin's default landing. Same header shape (date range + granularity) as
+// OfficeDashboardView, same 3-tab split for the same reason (Overview vs. Performance vs.
+// Quality of Service each getting the full page rather than everything stacked), but Overview
+// here carries the network-wide deltas + ranking table instead of stat cards + peak activity
+// (neither CSI nor peak-activity generalize network-wide). Doesn't own office-drill-in
+// navigation itself — reports the selection upward via onSelectOffice, so this stays a pure data
+// view.
 export function NetworkDashboardView({ onSelectOffice }: NetworkDashboardViewProps) {
   const { t } = useTranslation();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().subtract(DEFAULT_RANGE_DAYS - 1, "day"), dayjs()]);

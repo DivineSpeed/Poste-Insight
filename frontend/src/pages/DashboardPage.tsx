@@ -8,14 +8,10 @@ import { NetworkDashboardView } from "./dashboard/NetworkDashboardView";
 import { OfficeDashboardView } from "./dashboard/OfficeDashboardView";
 import styles from "./DashboardPage.module.css";
 
-// Module C (modules.md): an Office Manager gets the real, locked-to-their-
-// own-office view (OfficeDashboardView, module C's shared component). An
-// Admin's default landing is the Network view; clicking a ranking-table row
-// drills into that office's own Office view instead (modules.md: "this is
-// how an Admin reaches a single office's detail, not a filter dropdown on
-// the network view itself") — local component state, not a route, matching
-// this app's established Drawer/local-state drill-in pattern
-// (conventions.md's Detail/create UI shape section). Rendered inside
+// An Office Manager gets the real, locked-to-their-own-office view (OfficeDashboardView). An
+// Admin's default landing is the Network view; clicking a ranking-table row drills into that
+// office's own Office view instead of a filter dropdown — local component state, not a route,
+// matching this app's established Drawer/local-state drill-in pattern. Rendered inside
 // ProtectedRoute, so `user` is never actually null here in practice.
 export default function DashboardPage() {
   const { t } = useTranslation();

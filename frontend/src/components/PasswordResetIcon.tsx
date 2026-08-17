@@ -7,11 +7,8 @@ interface PasswordResetIconProps {
   size?: number;
 }
 
-// Plain gold RedoOutlined + Tooltip — the same treatment used before the
-// triangle-frame variants (both tried and reverted per real feedback).
-// Kept as its own component rather than inlined back into both callers:
-// the "one shared piece, two real callers" win from extracting it in the
-// first place still holds even though the visual design itself reverted.
+// Plain gold RedoOutlined + Tooltip. Kept as its own component rather than inlined into either
+// caller — the "one shared piece, two real callers" win from extracting it still holds.
 export function PasswordResetIcon({ size = 16 }: PasswordResetIconProps) {
   const { t } = useTranslation();
 

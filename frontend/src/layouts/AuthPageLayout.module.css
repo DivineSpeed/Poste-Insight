@@ -3,17 +3,12 @@
   min-height: 100vh;
 }
 
-/* Same layered recipe as AppSidebar.module.css's .sider background — a
-   radial brand-yellow glow anchored behind the logo badge, a diagonal
-   darkening wash for depth, and a faint tiled diamond lattice (the same
-   45deg motif as the logo/badge, as ambient texture rather than
-   individually scattered accents) — swapped in for the previous
-   gradient-fill + dot-grid + four scattered accent diamonds, which read as
-   two competing decorative systems layered on top of each other. One
-   cohesive treatment, reused verbatim rather than a second, page-specific
-   variant. Glow anchored at 50% 42% (roughly the logo badge's own center
-   in this panel's centered layout) rather than the sidebar's 40px 32px,
-   which was tuned for its own small top-left badge position. */
+/* Same layered recipe as AppSidebar.module.css's .sider background — a radial brand-yellow glow
+   anchored behind the logo badge, a diagonal darkening wash for depth, and a faint tiled diamond
+   lattice (the same 45deg motif as the logo/badge, as ambient texture). One cohesive treatment,
+   reused verbatim rather than a second, page-specific variant. Glow anchored at 50% 42% (roughly
+   the logo badge's own center in this panel's centered layout) rather than the sidebar's 40px
+   32px, tuned for its own small top-left badge position. */
 .brandPanel {
   flex: 0 0 42%;
   min-width: 420px;
@@ -31,11 +26,9 @@
   padding: var(--space-xl);
 }
 
-/* Diamond frame — same shape/treatment as AppSidebar's own logo badge
-   (sharp corners, thick yellow border, white fill, logo counter-rotated to
-   stay upright), sized up for this panel's hero moment. box-shadow reuses
-   --shadow-lg, which was itself seeded from this exact recipe when the
-   design system's shadow scale was built — see conventions.md. */
+/* Diamond frame — same shape/treatment as AppSidebar's own logo badge (sharp corners, thick
+   yellow border, white fill, logo counter-rotated to stay upright), sized up for this panel's
+   hero moment. box-shadow reuses --shadow-lg, seeded from this exact recipe. */
 .logoBadge {
   width: 190px;
   height: 190px;
@@ -73,10 +66,8 @@
   z-index: 1;
 }
 
-/* A small, restrained finishing touch under the wordmark — not a second
-   hero element (the two-tone wordmark restructure tried earlier was
-   reverted for exactly that reason, see changelog.md), just a thin brand
-   accent closing off the badge+name group. */
+/* A small, restrained finishing touch under the wordmark — not a second hero element, just a
+   thin brand accent closing off the badge+name group. */
 .brandAccent {
   margin-top: var(--space-sm);
   width: 40px;

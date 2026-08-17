@@ -7,10 +7,7 @@ interface UserAvatarProps {
   size?: number;
 }
 
-// A thin wrapper over AntD's own Avatar (children = initials, not a
-// hand-rolled circle+span) — see conventions.md's Design system
-// subsection. Two real callers from the start: AppTopbar's identity chip
-// and UserDetailDrawer's header.
+// A thin wrapper over AntD's own Avatar — children = initials, not a hand-rolled circle+span.
 export function UserAvatar({ fullName, size = 32 }: UserAvatarProps) {
   return (
     <Avatar

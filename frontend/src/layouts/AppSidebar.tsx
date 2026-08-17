@@ -19,19 +19,15 @@ function readStoredCollapsed(): boolean {
   }
 }
 
-//Built on AntD's own Layout.Sider/Menu (this project's established "AntD component
-// + CSS Module for spacing" convention, used by every other page) instead
-// of hand-rolled <aside>/<nav> markup. No user/settings block here (moved to
-// AppTopbar), and the collapse toggle is always-visible at the bottom
-// (trigger={null} removes AntD's own default trigger so this one replaces
-// it) rather than a hover-swap on the logo.
+// Built on AntD's own Layout.Sider/Menu (this project's established "AntD component + CSS
+// Module for spacing" convention) instead of hand-rolled <aside>/<nav> markup. No user/settings
+// block here (moved to AppTopbar), and the collapse toggle is always-visible at the bottom
+// (trigger={null} removes AntD's own default trigger) rather than a hover-swap on the logo.
 //
-// Navy fill (theme="dark" on Menu, siderBg in antdTheme.ts) continues
-// LoginPage's own brand panel into the persistent chrome instead of it
-// disappearing after login — the design-system pass, see conventions.md's
-// Design system subsection. The logo needs a white badge behind it here for
-// the same reason LoginPage's does: the logo's own navy ink would vanish
-// against a navy background otherwise.
+// Navy fill (theme="dark" on Menu, siderBg in antdTheme.ts) continues LoginPage's own brand
+// panel into the persistent chrome instead of it disappearing after login. The logo needs a
+// white badge behind it here for the same reason LoginPage's does: the logo's own navy ink
+// would vanish against a navy background otherwise.
 export function AppSidebar() {
   const { t } = useTranslation();
   const { user } = useAuth();

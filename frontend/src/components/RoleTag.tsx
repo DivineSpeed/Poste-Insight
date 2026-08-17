@@ -9,14 +9,10 @@ interface RoleTagProps {
   role: UserRole;
 }
 
-// Role isn't a status (AntD's red/green/amber vocabulary doesn't apply —
-// see conventions.md's Design system subsection), so it's styled as an
-// identity pill instead: Admin gets a navy-tinted pill (reusing
-// NEUTRAL_COLORS/BRAND_COLORS via CSS vars, not a new color), Office
-// Manager a deliberately quieter neutral one — the contrast itself signals
-// the role hierarchy. Three real callers from the start (UsersListPage's
-// role column, UserDetailDrawer's header, AppTopbar's identity chip), not
-// a speculative extraction.
+// Role isn't a status (AntD's red/green/amber vocabulary doesn't apply), so it's styled as an
+// identity pill instead: Admin gets a navy-tinted pill (reusing NEUTRAL_COLORS/BRAND_COLORS via
+// CSS vars, not a new color), Office Manager a deliberately quieter neutral one — the contrast
+// itself signals the role hierarchy.
 export function RoleTag({ role }: RoleTagProps) {
   const { t } = useTranslation();
   const isAdmin = role === USER_ROLE.ADMIN;

@@ -2,11 +2,8 @@ import type { NotificationSourceType } from "./enums.generated";
 import { NOTIFICATIONS_ROUTES } from "./notifications.api.constants";
 import { apiRequest } from "./http";
 
-// Trimmed relative to the backend's actual Notification row — recipientUserId
-// is always "me" (never rendered) and sourceId has no consumer yet in this
-// informational-only pass (see conventions.md's Ant Design form conventions
-// section's precedent for other API boundary types this app trims to what's
-// actually used).
+// Trimmed relative to the backend's actual Notification row — recipientUserId is always "me"
+// (never rendered) and sourceId has no consumer yet in this informational-only pass.
 export interface NotificationItem {
   id: string;
   sourceType: NotificationSourceType;
@@ -15,9 +12,9 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-// A `type`, not `interface` — apiRequest's `query` option needs the implicit
-// index-signature compatibility only a `type` alias gets, same reasoning
-// ListAnomaliesParams/ListUsersParams already document.
+// A `type`, not `interface` — apiRequest's `query` option needs the implicit index-signature
+// compatibility only a `type` alias gets, same reasoning ListAnomaliesParams/ListUsersParams
+// already document.
 export type ListNotificationsParams = {
   page?: number;
   pageSize?: number;

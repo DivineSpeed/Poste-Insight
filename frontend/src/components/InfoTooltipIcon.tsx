@@ -8,12 +8,10 @@ interface InfoTooltipIconProps {
   ariaLabel: string;
 }
 
-// An "i" affordance explaining a stat/chart that isn't self-evident from its
-// value alone (first built for CsiStatCard, now a second real caller —
-// PeakActivityChart). Anchors to its parent's top-right corner, so the
-// parent needs `position: relative`. stopPropagation on click so it never
-// triggers a clickable parent (e.g. CsiStatCard's Popover-opening Card)
-// instead of just showing its own tooltip.
+// An "i" affordance explaining a stat/chart that isn't self-evident from its value alone.
+// Anchors to its parent's top-right corner, so the parent needs `position: relative`.
+// stopPropagation on click so it never triggers a clickable parent (e.g. CsiStatCard's
+// Popover-opening Card) instead of just showing its own tooltip.
 export function InfoTooltipIcon({ tooltip, ariaLabel }: InfoTooltipIconProps) {
   return (
     <Tooltip title={tooltip}>

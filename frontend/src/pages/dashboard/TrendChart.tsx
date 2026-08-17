@@ -21,12 +21,10 @@ interface TrendChartProps {
 
 const defaultFormatter = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
-// One reusable chart per metric (no merging multiple metrics into one
-// chart) — deliberate: modules.md's own Notes section rejected combining
-// wait/processing time even as a single CSI input specifically because
-// "combining them loses that distinction," and clients/ops/revenue are
-// different units/scales entirely. Each metric keeps its own scale and its
-// own chart.
+// One reusable chart per metric (no merging multiple metrics into one chart) — deliberate:
+// combining wait/processing time even as a single input loses that distinction, and
+// clients/ops/revenue are different units/scales entirely. Each metric keeps its own scale and
+// its own chart.
 export function TrendChart({ title, data, granularity, compareData, valueFormatter = defaultFormatter }: TrendChartProps) {
   const { t } = useTranslation();
   const compareLabel = t("dashboard.office.charts.networkAverage");

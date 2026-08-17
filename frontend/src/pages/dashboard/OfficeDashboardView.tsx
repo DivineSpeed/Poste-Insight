@@ -19,16 +19,12 @@ interface OfficeDashboardViewProps {
   officeId: string;
 }
 
-// Module C's shared "office view" — used both by an Office Manager for
-// their own (locked) office and by an Admin drilled in from the network
-// view (same component either way, per modules.md). Three tabs
-// (Overview / Performance / Quality of Service), each getting the full page
-// rather than everything stacked in one long scroll — a deliberate revision
-// after live review found the original single-scroll layout too cluttered,
-// especially on the Quality of Service side (5 charts with a network-
-// average overlay each). Overview also carries the peak-activity chart
-// below the stat cards (a quick-glance chart belongs next to them, not
-// awkwardly below two unrelated tabs).
+// The shared "office view" — used both by an Office Manager for their own (locked) office and
+// by an Admin drilled in from the network view (same component either way). Three tabs (Overview
+// / Performance / Quality of Service), each getting the full page rather than everything stacked
+// in one long scroll — especially on the Quality of Service side (5 charts with a
+// network-average overlay each). Overview also carries the peak-activity chart below the stat
+// cards (a quick-glance chart belongs next to them, not awkwardly below two unrelated tabs).
 export function OfficeDashboardView({ officeId }: OfficeDashboardViewProps) {
   const { t } = useTranslation();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().subtract(DEFAULT_RANGE_DAYS - 1, "day"), dayjs()]);

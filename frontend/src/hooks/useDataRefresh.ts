@@ -3,9 +3,9 @@ import * as dataRefreshApi from "../api/dataRefresh.api";
 
 const REFRESH_STATUS_KEY = ["dataRefresh", "status"];
 
-// Polls periodically so DataRefreshControl's timer/cooldown also reflects a
-// cron-triggered refresh, not just this Admin's own click — the status is
-// shared across however triggered it (kpiRefreshStatus.ts), not per-session.
+// Polls periodically so DataRefreshControl's timer/cooldown also reflects a cron-triggered
+// refresh, not just this Admin's own click — the status is shared across however triggered it,
+// not per-session.
 const STATUS_POLL_INTERVAL_MS = 30_000;
 
 export function useRefreshStatus() {

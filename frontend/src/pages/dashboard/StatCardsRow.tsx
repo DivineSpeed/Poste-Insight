@@ -16,12 +16,9 @@ interface StatCardConfig {
   formatValue: (value: number) => string;
 }
 
-// modules.md's module C stat-card list (clients, ops, revenue, wait time,
-// processing time, delay rate) plus workload/clients per agent — H's own
-// metric menu defines these two but no module ever wired them into a UI
-// until now (see metrics.service.ts's StatCards note). CSI itself is
-// rendered separately below (CsiStatCard, same Col sizing) since it needs
-// its own breakdown Popover — everything else here is a plain Card.
+// The module C stat-card list (clients, ops, revenue, wait time, processing time, delay rate)
+// plus workload/clients per agent. CSI itself is rendered separately below (CsiStatCard, same
+// Col sizing) since it needs its own breakdown Popover — everything else here is a plain Card.
 const STAT_CARD_CONFIG: StatCardConfig[] = [
   { key: "clientsCount", labelKey: "dashboard.office.statCards.clientsCount", higherIsBetter: true, formatValue: numberFormatter },
   { key: "opsCount", labelKey: "dashboard.office.statCards.opsCount", higherIsBetter: true, formatValue: numberFormatter },
@@ -45,13 +42,10 @@ interface StatCardsRowProps {
   previousPeriod: { from: string; to: string };
 }
 
-// Capped at 4 per row (md and lg both span=6) rather than growing to 6 at
-// lg — live review found 6-per-row too cramped; fewer, bigger cards fill
-// the page better than a denser grid on wide screens. CSI joins this same
-// grid (same Col sizing) rather than sitting alone in its own row above it
-// — once it was restyled to a normal card size, a lone card floating above
-// a full grid looked more isolated than integrated; 8 cards fills exactly
-// 2 clean rows at 4/row.
+// Capped at 4 per row (md and lg both span=6) rather than growing to 6 at lg — fewer, bigger
+// cards fill the page better than a denser grid on wide screens. CSI joins this same grid (same
+// Col sizing) rather than sitting alone in its own row above it — 8 cards fills exactly 2 clean
+// rows at 4/row.
 export function StatCardsRow({ statCards, csiBreakdown, previousPeriod }: StatCardsRowProps) {
   const { t } = useTranslation();
 

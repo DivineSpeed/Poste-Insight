@@ -6,9 +6,8 @@ import type { Office } from "../api/offices.api";
 
 export const OFFICES_QUERY_KEY = ["offices", "list"];
 
-// Offices barely ever change (see office.service.ts's own sync-once
-// reasoning) — a plain list query, no filters/pagination needed at the
-// API layer even at real (1000+ office) scale.
+// Offices barely ever change — a plain list query, no filters/pagination needed at the API layer
+// even at real (1000+ office) scale.
 export function useOfficesList() {
   return useQuery({
     queryKey: OFFICES_QUERY_KEY,
@@ -22,11 +21,9 @@ export interface OfficeRegionGroup {
   offices: Office[];
 }
 
-// Region-grouping for the office picker is computed here, client-side, over
-// the flat list above — not a second backend endpoint shaped around one
-// picker's UI (see conventions.md/changelog.md). Trivial even at 1000+ rows.
-// `region: null` (an office not yet categorized — API-CONTRACT.md's
-// documented nullable case) gets its own explicit "Uncategorized" bucket,
+// Region-grouping for the office picker is computed here, client-side, over the flat list above
+// — not a second backend endpoint shaped around one picker's UI. Trivial even at 1000+ rows.
+// `region: null` (an office not yet categorized) gets its own explicit "Uncategorized" bucket,
 // sorted last, rather than being silently dropped.
 export function useOfficesGroupedByRegion(): { data: OfficeRegionGroup[]; isLoading: boolean } {
   const { t } = useTranslation();

@@ -29,11 +29,9 @@ function useNow(intervalMs: number): Date {
   return now;
 }
 
-// US-17 (modules.md module F) — Admin-only "Refresh now" for the KPI+
-// predictions poll (dataRefresh.service.ts's triggerRefresh now bundles
-// both, Phase 3C). Lives in NetworkDashboardView's tab bar row
-// (tabBarExtraContent) and NetworkForecastView's own header row — same
-// self-contained control, two Admin-only network views.
+// Admin-only "Refresh now" for the KPI+predictions poll. Lives in NetworkDashboardView's tab bar
+// row (tabBarExtraContent) and NetworkForecastView's own header row — same self-contained
+// control, two Admin-only network views.
 export function DataRefreshControl() {
   const { t } = useTranslation();
   const { token } = theme.useToken();

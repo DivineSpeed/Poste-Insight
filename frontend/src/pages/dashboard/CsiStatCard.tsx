@@ -10,10 +10,8 @@ import styles from "./CsiStatCard.module.css";
 
 const { Text } = Typography;
 
-// Raw counts for complaint/delay (never a rate — see CsiTermBreakdown's own
-// note on why a percentage there specifically reads as misleading), raw
-// minutes for wait/processing — the term's own real-world number, not the
-// normalized 0-1 score the formula scores on internally.
+// Raw counts for complaint/delay (never a rate), raw minutes for wait/processing — the term's
+// own real-world number, not the normalized 0-1 score the formula scores on internally.
 const CSI_TERMS: { key: keyof CsiBreakdown; labelKey: string; formatValue: (value: number) => string; icon: ComponentType<{ className?: string }> }[] = [
   { key: "complaint", labelKey: "dashboard.office.csiBreakdown.complaint", formatValue: numberFormatter, icon: WarningOutlined },
   { key: "wait", labelKey: "dashboard.office.csiBreakdown.wait", formatValue: minutesFormatter, icon: ClockCircleOutlined },
@@ -21,12 +19,9 @@ const CSI_TERMS: { key: keyof CsiBreakdown; labelKey: string; formatValue: (valu
   { key: "delay", labelKey: "dashboard.office.csiBreakdown.delay", formatValue: numberFormatter, icon: InboxOutlined },
 ];
 
-// The formula's fixed nominal weights (modules.md/metrics.service.ts's
-// CSI_WEIGHTS) — for the tooltip's illustrative "how it's weighted" text
-// only. A given office's actual applied weight (shown on its own term
-// card) can differ from this when a term was dropped and the rest
-// renormalized — the tooltip explains the general formula, not this
-// office's specific renormalization.
+// The formula's fixed nominal weights — for the tooltip's illustrative "how it's weighted" text
+// only. A given office's actual applied weight (shown on its own term card) can differ from this
+// when a term was dropped and the rest renormalized.
 const NOMINAL_WEIGHTS: Record<keyof CsiBreakdown, number> = { complaint: 0.4, wait: 0.27, processing: 0.2, delay: 0.13 };
 
 interface CsiStatCardProps {
@@ -36,16 +31,12 @@ interface CsiStatCardProps {
   previousPeriod: { from: string; to: string };
 }
 
-// The one stat card that isn't a plain value — modules.md's "label it
-// Estimated" honesty requirement plus the real weighted formula behind it
-// (see metrics.service.ts's computeCsi) make it worth actually explaining,
-// not just displaying. Sized and styled the same as every other stat card
-// (StatCardsRow) — no accent color, no bigger footprint. Its breakdown
-// opens as a click-triggered Popover beside the card (AntD's own
-// positioning/animation/dismiss-on-outside-click, no hand-rolled
-// equivalent needed) instead of pushing the card's own layout open — a
-// `RightOutlined` chevron next to the label hints at the sideways-opening
-// panel, replacing the old inline Collapse's downward chevron.
+// The one stat card that isn't a plain value — the "Estimated" honesty requirement plus the real
+// weighted formula behind it make it worth actually explaining, not just displaying. Sized and
+// styled the same as every other stat card — no accent color, no bigger footprint. Its
+// breakdown opens as a click-triggered Popover beside the card (AntD's own
+// positioning/animation/dismiss-on-outside-click) instead of pushing the card's own layout open
+// — a `RightOutlined` chevron next to the label hints at the sideways-opening panel.
 export function CsiStatCard({ statCard, breakdown, previousPeriod }: CsiStatCardProps) {
   const { t } = useTranslation();
 

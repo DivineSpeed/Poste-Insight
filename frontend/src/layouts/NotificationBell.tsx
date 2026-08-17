@@ -18,26 +18,21 @@ const { Text } = Typography;
 // useNotifications.ts's useInfiniteQuery.
 const NOTIFICATIONS_PAGE_SIZE = 10;
 
-// Same source-type -> icon pairing SeverityTag already establishes for
-// severity ("never rely on color alone for a badge"). Two distinct
-// identity colors (not a severity signal — this trimmed NotificationItem
-// doesn't carry the underlying anomaly's actual severity, so nothing here
-// claims to): PASSWORD_RESET reuses the exact gold PasswordResetIcon.tsx
-// already uses for this same concept; ANOMALY gets brand navy, reading as
-// "an operational alert from the platform itself" rather than restating a
-// severity this row doesn't have data for.
+// Same source-type -> icon pairing SeverityTag already establishes for severity ("never rely on
+// color alone for a badge"). Two distinct identity colors (not a severity signal — this trimmed
+// NotificationItem doesn't carry the underlying anomaly's actual severity): PASSWORD_RESET
+// reuses the exact gold PasswordResetIcon.tsx already uses for this same concept; ANOMALY gets
+// brand navy, reading as "an operational alert from the platform itself."
 const SOURCE_STYLE: Record<NotificationItem["sourceType"], { icon: ReactNode; className: string }> = {
   ANOMALY: { icon: <WarningOutlined />, className: styles.rowIconAnomaly },
   PASSWORD_RESET: { icon: <RedoOutlined />, className: styles.rowIconPasswordReset },
 };
 
-// module F's bell/inbox UI (Sprint 3 Phase 7) — reuses the exact
-// Dropdown/popupRender mechanism AppTopbar.tsx's own account menu already
-// establishes (a custom-rendered floating panel, not AntD's constrained
-// menu/items API) rather than a Popover (InsightBubble's glanceable-aside
-// pattern) or a Drawer (reads as "open a detail view" in this codebase).
-// Informational only for this pass: a row click just marks it read, no
-// navigation.
+// The bell/inbox UI — reuses the exact Dropdown/popupRender mechanism AppTopbar.tsx's own
+// account menu already establishes (a custom-rendered floating panel, not AntD's constrained
+// menu/items API) rather than a Popover (InsightBubble's glanceable-aside pattern) or a Drawer
+// (reads as "open a detail view" in this codebase). Informational only: a row click just marks
+// it read, no navigation.
 export function NotificationBell() {
   const { t } = useTranslation();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useNotificationsList(NOTIFICATIONS_PAGE_SIZE);
