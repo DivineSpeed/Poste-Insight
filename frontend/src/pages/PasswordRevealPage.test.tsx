@@ -98,9 +98,9 @@ describe("PasswordRevealPage", () => {
     await screen.findByDisplayValue("first-Password-123");
     const user = setupUserEventWithClipboardStub();
 
-    // Icon-only now (Phase 2 styling pass) — an explicit aria-label is the
-    // button's whole accessible name, so an exact match works, unlike the
-    // icon+text concatenation case conventions.md's Testing section covers.
+    // Icon-only button — an explicit aria-label is its whole accessible
+    // name, so an exact match works, unlike the icon+text concatenation
+    // case conventions.md's Testing section covers.
     await user.click(screen.getByRole("button", { name: "Copier" }));
 
     expect(clipboardWriteText).toHaveBeenCalledWith("first-Password-123");

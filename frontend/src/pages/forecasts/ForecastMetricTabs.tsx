@@ -25,28 +25,23 @@ interface ForecastMetricTabsProps {
   revenueChangeLeaderboard?: { ranking: PredictedChangeRankingRow[]; onSelectOffice: (officeId: string) => void };
   /** DataRefreshControl on the network view only — same tab-bar-row
    * placement NetworkDashboardView already uses for its own copy of this
-   * control, not a header row (Phase 3C correction). */
+   * control, not a header row. */
   tabBarExtraContent?: ReactNode;
-  /** Office view only (Phase 5) — lets OfficeForecastView track which
-   * metric tab is active so InsightBubble's content can follow it. Both
-   * omitted (network view) falls back to Tabs' own uncontrolled state,
-   * unchanged from before this prop existed. */
+  /** Office view only — lets OfficeForecastView track which metric tab is
+   * active so InsightBubble's content can follow it. Both omitted (network
+   * view) falls back to Tabs' own uncontrolled state. */
   activeKey?: string;
   onActiveKeyChange?: (key: string) => void;
 }
 
 // modules.md module D: "one tab per metric, not just one chart per metric"
 // — Clients/Revenue/Ops Volume each get their own tab, each rendering the
-// full ForecastMetricPanel (stat cards row + near-term + long-term
-// charts). Shared by both the office and network views — same component
-// either way; the network view's MergedForecastSeries values simply come
-// back undefined where there's no confidence band at that level
-// (ForecastChart already handles that). The Revenue tab's leaderboard and
-// tabBarExtraContent are the two genuinely network-only additions
-// (Phase 3C) — optional props rather than a separate "network mode"
-// component, since everything else here is identical either way. Tab
-// labels reuse dashboard.office.statCards' existing i18n keys — same
-// metric names, no reason for a second near-duplicate copy.
+// full ForecastMetricPanel. Shared by both office and network views — the
+// network view's MergedForecastSeries values simply come back undefined
+// where there's no confidence band (ForecastChart already handles that).
+// The Revenue tab's leaderboard and tabBarExtraContent are the two
+// network-only additions, kept as optional props rather than a separate
+// "network mode" component since everything else is identical either way.
 export function ForecastMetricTabs({
   clientsCount,
   revenue,

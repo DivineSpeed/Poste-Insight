@@ -28,17 +28,15 @@ interface InsightBubbleProps {
   insight: OfficeInsight | null | undefined;
 }
 
-// Module I's insight panel (office view only, Phase 5) — a floating,
-// chat-bubble-style trigger rather than an inline card in the tab content,
-// per live feedback: contextual to whichever metric tab is currently
-// active, not competing for space with the stat cards/charts. Deliberately
-// not a Drawer: the content is genuinely short, and a Drawer reads as "open
-// a detail view" in this codebase (UserDetailDrawer, AnomalyDetailDrawer)
-// — a heavier interaction than a glanceable assistant note. `trigger={[]}`
-// makes the Popover's `open` fully self-managed (FloatButton's onClick +
-// the explicit close button below) instead of AntD's own click/outside-
-// click handling — the point being that switching tabs while it's open
-// updates the content live instead of auto-dismissing.
+// Module I's insight panel (office view only) — a floating, chat-bubble-
+// style trigger rather than an inline card, contextual to whichever metric
+// tab is active without competing for space with the stat cards/charts.
+// Deliberately not a Drawer: content is short, and a Drawer reads as "open
+// a detail view" elsewhere in this codebase (UserDetailDrawer,
+// AnomalyDetailDrawer) — heavier than a glanceable assistant note.
+// `trigger={[]}` makes the Popover's `open` fully self-managed
+// (FloatButton's onClick + the close button below) so switching tabs while
+// it's open updates the content live instead of auto-dismissing.
 export function InsightBubble({ officeId, metric, metricLabel, changePercent, insight }: InsightBubbleProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);

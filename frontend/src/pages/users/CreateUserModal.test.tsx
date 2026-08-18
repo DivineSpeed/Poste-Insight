@@ -60,9 +60,7 @@ describe("CreateUserModal", () => {
 
   // Longer timeout: this test's multi-step Select + submit interaction
   // occasionally exceeds the 5s default when the full suite runs all
-  // jsdom environments in parallel under load — the same class of
-  // resource-contention flakiness already documented in changelog.md for
-  // the backend suite (a transient Node segfault under concurrent load).
+  // jsdom environments in parallel under load.
   it("creates an Office Manager and closes on success", async () => {
     createUser.mockResolvedValue({
       id: "u1",
@@ -98,12 +96,7 @@ describe("CreateUserModal", () => {
   it("maps EMAIL_IN_USE onto the email field", async () => {
     createUser.mockRejectedValue(new ApiClientError("This email is already in use", "EMAIL_IN_USE", 409));
     renderModal();
-    // pointerEventsCheck: 0 — AntD's Select dropdown intermittently leaves
-    // an option's element in a transient pointer-events/position state in
-    // jsdom right after opening, causing userEvent's default pointer-events
-    // visibility check to hang or fail flakily on the very first click
-    // after a Select opens. Documented userEvent workaround for exactly
-    // this class of animated-third-party-dropdown flakiness.
+    // pointerEventsCheck: 0 — see the Select + jsdom note above.
     const user = userEvent.setup({ pointerEventsCheck: 0 });
 
     await user.type(screen.getByLabelText("Adresse e-mail"), "dup@example.com");

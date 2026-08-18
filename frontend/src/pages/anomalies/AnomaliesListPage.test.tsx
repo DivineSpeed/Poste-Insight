@@ -146,16 +146,12 @@ describe("AnomaliesListPage", () => {
     });
   });
 
-  // No interaction test for the RangePicker filter itself: typing a date
-  // and pressing Enter (the only realistic way to drive it headlessly,
-  // since actually clicking calendar cells isn't a meaningfully more
-  // representative user flow to script either) depends on rc-picker's own
-  // internal per-field commit/focus timing, which never reliably reached
-  // the outer onChange under jsdom despite several event-sequence attempts
-  // — genuinely new, undocumented testing ground with no existing pattern
-  // in this codebase to follow. The onChange handler itself is a plain
-  // 6-line date→string mapping (AnomaliesListPage.tsx), not complex logic
-  // worth fighting the library's internals to cover.
+  // No interaction test for the RangePicker filter: driving it headlessly
+  // (typing + Enter, or clicking calendar cells) depends on rc-picker's own
+  // internal commit/focus timing, which never reliably reached the outer
+  // onChange under jsdom. The onChange handler itself is a plain 6-line
+  // date→string mapping (AnomaliesListPage.tsx), not complex logic worth
+  // fighting the library's internals to cover.
 
   it("opens the detail drawer when the view action is clicked", async () => {
     renderAnomaliesListPage();

@@ -16,8 +16,8 @@ vi.mock("../../api/dashboard.api", () => ({ getOfficeDashboard }));
 const { getOfficeForecast } = vi.hoisted(() => ({ getOfficeForecast: vi.fn() }));
 vi.mock("../../api/forecasts.api", () => ({ getOfficeForecast }));
 
-// InsightBubble (Phase 5) — mocked the same way dashboard.api/forecasts.api
-// are, rather than letting its real fetch go out unmocked; InsightBubble.
+// InsightBubble is mocked the same way dashboard.api/forecasts.api are,
+// rather than letting its real fetch go out unmocked; InsightBubble.
 // test.tsx covers its own open/close/regenerate behavior in isolation.
 const { getOfficeInsights, regenerateInsight } = vi.hoisted(() => ({ getOfficeInsights: vi.fn(), regenerateInsight: vi.fn() }));
 vi.mock("../../api/insights.api", () => ({ getOfficeInsights, regenerateInsight }));

@@ -12,11 +12,11 @@ import { PasswordField } from "./PasswordField";
 interface UserFormFieldsProps {
   form: FormInstance;
   mode: "create" | "edit";
-  /** edit mode only: the account's current (locked, non-editable) email, shown for a complete field set — see changelog.md. */
+  /** edit mode only: the account's current (locked, non-editable) email, shown for a complete field set. */
   email?: string;
   /** edit mode only: the account's role *before* this edit — an Office Manager's role field is locked (no promotion path), an Admin's stays fully editable (can still demote). See user.service.ts's editUser. */
   initialRole?: UserRole;
-  /** edit mode only: wired to the real reset-password action, replacing the old standalone button. */
+  /** edit mode only: wired to the reset-password action. */
   onRegeneratePassword?: () => void;
   regeneratingPassword?: boolean;
 }
@@ -25,14 +25,12 @@ interface UserFormFieldsProps {
 // editable or locked depending on mode), reused by CreateUserModal and
 // UserDetailDrawer's inline edit mode so the Zod-validated field logic,
 // the region-grouped office picker, and the locked-field treatment all
-// exist in exactly one place, not duplicated per form — see
-// conventions.md's Ant Design form conventions section. fullName/officeId
-// validate against editUserSchema in both modes (createUserSchema's own
-// rules for those two fields are identical — only email and role differ
-// between the two, and role is create-mode-absent now, see below). Email/
-// password are never part of an edit submission (not registered as form
-// fields there — see PasswordField and the plain disabled Input below),
-// matching the backend: neither is ever admin-settable after creation.
+// exist in exactly one place — see conventions.md's Ant Design form
+// conventions section. fullName/officeId validate against editUserSchema
+// in both modes (createUserSchema's own rules for those two fields are
+// identical — only email and role differ). Email/password are never part
+// of an edit submission (not registered as form fields there), matching
+// the backend: neither is ever admin-settable after creation.
 //
 // No role field in create mode at all — account creation only ever
 // produces an Office Manager (supervisor-directed restriction, see

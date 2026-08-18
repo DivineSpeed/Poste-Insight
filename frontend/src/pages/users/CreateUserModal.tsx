@@ -14,9 +14,9 @@ interface CreateUserModalProps {
 }
 
 // The create half of class.md's UserFormPage boundary — a Modal on
-// UsersListPage rather than a routed page (see changelog.md: a lone
-// create form felt disproportionately empty as a full page). Edit's half
-// now lives in UserDetailDrawer instead.
+// UsersListPage rather than a routed page, since a lone create form felt
+// disproportionately empty as a full page. Edit's half lives in
+// UserDetailDrawer instead.
 export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
   const { t } = useTranslation();
   const { message } = AntdApp.useApp();
@@ -27,8 +27,7 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
   // failed attempt before the modal reopens next time. Not called on the
   // success path below — a mutation that just succeeded has nothing to
   // reset, and calling reset() from inside that same mutation's own
-  // onSuccess caused a render loop (caught by this component's own test
-  // hanging, not by tsc/lint).
+  // onSuccess causes a render loop.
   function handleCancel() {
     form.resetFields();
     createMutation.reset();

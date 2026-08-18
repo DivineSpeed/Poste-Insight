@@ -25,9 +25,9 @@ type ActiveFilterValue = "true" | "false";
 // — search/filter/sort/pagination server-side (user.service.ts's listUsers),
 // individual row actions per modules.md ("no bulk actions"). Edit and Reset
 // password live on UserDetailDrawer instead (opened here via local state,
-// not a route — see changelog.md); this page only exposes view (opens the
-// drawer), deactivate/reactivate (an in-column Switch), force-logout, and
-// delete directly. Create opens CreateUserModal, also local state.
+// not a route); this page only exposes view (opens the drawer),
+// deactivate/reactivate (an in-column Switch), force-logout, and delete
+// directly. Create opens CreateUserModal, also local state.
 export default function UsersListPage() {
   const { t } = useTranslation();
   const { message } = AntdApp.useApp();

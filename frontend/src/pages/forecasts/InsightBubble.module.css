@@ -41,9 +41,9 @@
   margin-bottom: var(--space-sm);
 }
 
-/* min-width: 0 is what actually lets the headline wrap/shrink inside the
-   flex row instead of forcing the row wider than .content and squeezing
-   DeltaBadge into a broken layout — the bug this whole pass exists to fix. */
+/* min-width: 0 lets the headline wrap/shrink inside the flex row instead of
+   forcing the row wider than .content and squeezing DeltaBadge into a
+   broken layout. */
 .headline {
   flex: 1;
   min-width: 0;

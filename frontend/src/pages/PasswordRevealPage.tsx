@@ -32,19 +32,18 @@ export default function PasswordRevealPage() {
   const hasRedeemed = useRef(false);
 
   // Deliberately a plain promise + useState here, not useRedeemPasswordRevealToken
-  // (a useMutation hook). Confirmed empirically: under React 18 StrictMode's
-  // dev-only effect double-invoke (mount → cleanup → mount), a mutation
-  // fired from inside an effect can have its result silently lost — the
-  // real, single network call still fires (the hasRedeemed guard below
-  // prevents a second one), but useMutation's own internal subscription,
-  // torn down and rebuilt by the double-invoke, ends up not listening by
-  // the time the response arrives, so isSuccess/data never update and the
-  // page is stuck loading forever. A raw Promise's .then() has no such
-  // subscription to lose — it always fires — so it isn't affected. Every
-  // other mutation in this codebase is click-triggered (StrictMode doesn't
-  // double-invoke event handlers), which is why this never came up before;
-  // it's specific to firing one automatically from a mount effect. The
-  // Regenerate button below stays a real useMutation since it's click-only.
+  // (a useMutation hook). Under React 18 StrictMode's dev-only effect
+  // double-invoke (mount → cleanup → mount), a mutation fired from inside an
+  // effect can have its result silently lost — the real, single network call
+  // still fires (the hasRedeemed guard below prevents a second one), but
+  // useMutation's own internal subscription, torn down and rebuilt by the
+  // double-invoke, ends up not listening by the time the response arrives,
+  // so isSuccess/data never update and the page is stuck loading forever. A
+  // raw Promise's .then() has no such subscription to lose. Every other
+  // mutation in this codebase is click-triggered (StrictMode doesn't
+  // double-invoke event handlers) — this is specific to firing one
+  // automatically from a mount effect. The Regenerate button below stays a
+  // real useMutation since it's click-only.
   useEffect(() => {
     if (!token || hasRedeemed.current) {
       return;

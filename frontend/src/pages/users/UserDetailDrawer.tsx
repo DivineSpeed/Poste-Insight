@@ -48,14 +48,12 @@ interface UserDetailDrawerProps {
 
 // The <<Manage users>> use case's `View user detail`/`Edit`/`Reset password`
 // actions (sprint-1/sequence/sequence.md) — implemented as a Drawer over
-// UsersListPage via local component state, not a routed page. See
-// changelog.md for why: the list's own search/filter/sort/pagination state
-// isn't URL-synced either, so a route-backed drawer would only
-// half-restore state on refresh (right user, wrong list view) — not a real
-// win for the added routing complexity. Edit is an in-place view/edit
-// toggle here, not a separate form/page — folds class.md's UserFormPage
-// "edit" half into this boundary instead of UserFormPage (which now only
-// covers create, see CreateUserModal).
+// UsersListPage via local component state, not a routed page: the list's
+// own search/filter/sort/pagination state isn't URL-synced either, so a
+// route-backed drawer would only half-restore state on refresh (right
+// user, wrong list view). Edit is an in-place view/edit toggle here, not a
+// separate form/page — folds class.md's UserFormPage "edit" half into this
+// boundary (UserFormPage itself covers create only, see CreateUserModal).
 export function UserDetailDrawer({ userId, onClose }: UserDetailDrawerProps) {
   const { t } = useTranslation();
 
@@ -140,8 +138,7 @@ function DrawerBody({ userId }: { userId: string }) {
               // read its starting value at the moment it actually registers
               // itself, which initialValues guarantees and a pre-mount
               // setFieldsValue call raced (fullName/role, both always-mounted
-              // fields, happened to show fine regardless; officeId didn't —
-              // real bug, not guessed at).
+              // fields, showed fine regardless; officeId didn't).
               <Form
                 form={form}
                 layout="vertical"

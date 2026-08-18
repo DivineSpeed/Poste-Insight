@@ -17,16 +17,14 @@ const LEADERBOARD_SIZE = 10;
 
 type LeaderboardMode = "growth" | "decline";
 
-// Revenue tab's leaderboard (Phase 3C, live feedback: "a leaderboard table
-// for the top 10 predicted revenue growth and another for the top 10
-// predicted revenue drop... best and worse predictions") — one table with
-// a toggle, not two separate tables, per the confirmed design. `ranking`
-// arrives pre-sorted descending by changePercent (metrics.service.ts's
-// computePredictedChangeRanking); growth mode reads its head, decline mode
-// reads its tail reversed (worst first). Row click drills into that
-// office's own forecast view — same role as OfficeRankingTable's row
-// click, network view only (module D has no ranking table of its own to
-// reuse, see NetworkForecastView's office-picker comment).
+// Revenue tab's leaderboard — one table with a toggle, not two separate
+// tables. `ranking` arrives pre-sorted descending by changePercent
+// (metrics.service.ts's computePredictedChangeRanking); growth mode reads
+// its head, decline mode reads its tail reversed (worst first). Row click
+// drills into that office's own forecast view — same role as
+// OfficeRankingTable's row click, network view only (module D has no
+// ranking table of its own to reuse, see NetworkForecastView's
+// office-picker comment).
 export function RevenueChangeLeaderboard({ ranking, onSelectOffice }: RevenueChangeLeaderboardProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<LeaderboardMode>("growth");

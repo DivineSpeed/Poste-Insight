@@ -22,11 +22,10 @@ const METRICS = ["clientsCount", "revenue", "opsCount"] as const;
 
 // Module D's network view (modules.md) — Administrator's default landing.
 // Network-wide summed forecast trend per metric, no confidence band (module
-// D: "individual per-office bands aren't meaningfully summable"). Same
-// near-term/long-term two-chart split as OfficeForecastView (Phase 3B).
-// Unlike module C's network dashboard, there's no ranking table to click
-// into a specific office from — module D never mentions one for forecasts
-// — so drill-in here is a plain office picker instead, same role as
+// D: "individual per-office bands aren't meaningfully summable"). Unlike
+// module C's network dashboard, there's no ranking table to click into a
+// specific office from — module D never mentions one for forecasts — so
+// drill-in here is a plain office picker instead, same role as
 // OfficeRankingTable's row click, just a Select since there's no table.
 export function NetworkForecastView({ onSelectOffice }: NetworkForecastViewProps) {
   const { t } = useTranslation();

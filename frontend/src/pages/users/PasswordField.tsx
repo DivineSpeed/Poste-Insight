@@ -11,7 +11,7 @@ import styles from "./PasswordField.module.css";
 const MASKED_PASSWORD_VALUE = "not-a-real-password";
 
 interface PasswordFieldProps {
-  /** Whether the regenerate icon renders at all. false only in CreateUserModal (nothing to regenerate yet — the real password is generated server-side at submission) — no icon there rather than a disabled, inert one. true in UserDetailDrawer's edit mode, where it's a real action, replacing the old standalone "Réinitialiser le mot de passe" button. */
+  /** Whether the regenerate icon renders at all. false only in CreateUserModal (nothing to regenerate yet — the real password is generated server-side at submission) — no icon there rather than a disabled, inert one. true in UserDetailDrawer's edit mode, where it's a real action. */
   editable: boolean;
   onRegenerate?: () => void;
   loading?: boolean;

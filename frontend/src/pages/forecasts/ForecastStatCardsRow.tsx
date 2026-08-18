@@ -14,12 +14,10 @@ interface ForecastStatCardsRowProps {
   valueFormatter: (value: number) => string;
 }
 
-// Two cards (Phase 3C, live feedback: "just one card on top is too little"
-// — a third "predicted range" card was tried and then dropped on further
-// feedback as unneeded). Reuses StatCardGrid.module.css — the same shared
-// row/card/delta CSS StatCardsRow/NetworkDeltasRow already use — and
-// DeltaBadge for the signal card. The peak-month card is read directly off
-// the forecast data already fetched by the view; no new backend endpoint.
+// Reuses StatCardGrid.module.css — the same shared row/card/delta CSS
+// StatCardsRow/NetworkDeltasRow already use — and DeltaBadge for the signal
+// card. The peak-month card is read directly off the forecast data already
+// fetched by the view; no new backend endpoint.
 export function ForecastStatCardsRow({ signal, peakMonth, valueFormatter }: ForecastStatCardsRowProps) {
   const { t } = useTranslation();
 

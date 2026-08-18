@@ -40,10 +40,9 @@ const METRIC_ENUM: Record<(typeof METRICS)[number], PredictionMetric> = {
 // (locked) office, or an Administrator drilled in from the network view.
 // Unlike OfficeDashboardView, there's no date-range/granularity picker: the
 // forecast endpoint always serves the whole stored window. Two separate
-// historical fetches feed the two charts each metric tab now renders
-// (Phase 3B) — a near-term daily one (matching the forecast's own 30-day
-// daily window 1:1) and a long-term monthly one (trailing
-// FORECAST_LONG_TERM_HISTORY_MONTHS, feeding the long-term trend chart).
+// historical fetches feed each metric tab's two charts — a near-term daily
+// one (matching the forecast's own 30-day daily window 1:1) and a
+// long-term monthly one (trailing FORECAST_LONG_TERM_HISTORY_MONTHS).
 export function OfficeForecastView({ officeId }: OfficeForecastViewProps) {
   const { t } = useTranslation();
   const today = dayjs();

@@ -70,7 +70,7 @@ describe("UserDetailDrawer", () => {
 
     expect(await screen.findByText("Jane Doe")).toBeInTheDocument();
     // Email appears twice by design — once in the header, once as its own
-    // "show all the details" profile row (see changelog.md).
+    // "show all the details" profile row.
     expect(screen.getAllByText("jane@example.com")).toHaveLength(2);
     expect(screen.getByText("••••••••")).toBeInTheDocument();
     expect(screen.getByText("Bureau Test")).toBeInTheDocument();
@@ -104,11 +104,10 @@ describe("UserDetailDrawer", () => {
   });
 
   it("pre-fills the office field with the user's current office when editing starts", async () => {
-    // Real bug, not hypothetical: officeId's Form.Item (preserve={false},
-    // conditionally rendered once role resolves) was being pre-filled via
-    // an imperative form.setFieldsValue() call fired before the Form ever
-    // mounted, which raced the field's own registration — fixed by moving
-    // to the Form's initialValues prop instead (see UserDetailDrawer.tsx).
+    // officeId's Form.Item (preserve={false}, conditionally rendered once
+    // role resolves) must be pre-filled via the Form's initialValues, not
+    // an imperative setFieldsValue() call before mount, which races the
+    // field's own registration (see UserDetailDrawer.tsx).
     renderDrawer("u1");
     await screen.findByText("Jane Doe");
     const user = userEvent.setup();
@@ -151,9 +150,8 @@ describe("UserDetailDrawer", () => {
     await screen.findByText("Jane Doe");
     const user = userEvent.setup();
 
-    // No standalone reset-password action in view mode anymore — it now
-    // lives next to the locked password field once editing starts (see
-    // changelog.md: replaces the old standalone button).
+    // The reset-password action lives next to the locked password field
+    // once editing starts, not in view mode.
     await user.click(screen.getByRole("button", { name: /Modifier/ }));
     await user.click(await screen.findByRole("button", { name: "Réinitialiser le mot de passe" }));
     await user.click(await screen.findByRole("button", { name: "OK" }));

@@ -33,41 +33,27 @@ interface TooltipParam {
 }
 
 // Module D's historical + forecast overlay chart — one instance for the
-// near-term (daily) chart, another for the long-term (monthly) chart, both
-// built by the same component. Historical (solid navy) vs. forecast
-// (AntD's own colorInfo — "this is analytical/predicted," read live via
-// theme.useToken() rather than a hand-typed hex, same pattern
-// ConfirmAction's Popconfirm icon already uses for colorError) — a real
-// second color, not just a dash style: navy is reserved for "actual,"
-// brand yellow never carries a semantic/state meaning (conventions.md),
-// and the QoS charts' own gray-dashed already means "network average," so
-// colorInfo is the one AntD semantic slot free for "this is a forecast."
-// A vertical "today" marker (research-grounded: forecast dashboards
-// consistently mark the history/forecast boundary explicitly, not just via
-// line style) sits at the bridge point. The confidence band is the
-// standard ECharts "stacked invisible base + visible area" technique: a
-// silent base series at confidenceLow, then a stacked area series whose
-// own value is the band's *width* (confidenceHigh − confidenceLow) —
-// stacking makes the visible area sit exactly between the two real bounds.
-// The tooltip builds its own content (rather than ECharts' default
-// per-series list) specifically so it can show the real confidenceLow/High
-// bounds — not the band's internal "width" plot value, and not silently
-// hidden the way an earlier pass left it (Phase 3C fix: a hovering user
-// could never actually see the numbers the shaded area represented).
-// `formatShortDate(..., "daily")` is used uniformly across the whole axis
-// even for a monthly-grain point (whose periodStart is a month's 1st) —
-// reads fine either way ("01 sept"), and avoids a second per-point
-// granularity-aware formatter for what both series would need anyway.
+// near-term (daily) chart, another for long-term (monthly), same component.
+// Forecast line uses AntD's colorInfo (via theme.useToken(), not a
+// hand-typed hex) rather than a second hand-picked color — brand yellow
+// never carries semantic meaning (conventions.md), and colorInfo is the
+// free semantic slot for "this is predicted." The confidence band is
+// ECharts' "stacked invisible base + visible area" technique: a silent
+// series at confidenceLow, then a stacked series holding the band's width
+// (confidenceHigh − confidenceLow), so the visible area sits exactly
+// between the two real bounds. The tooltip builds its own content instead
+// of ECharts' default per-series list, so it can show the real
+// confidenceLow/High bounds rather than the band's internal "width" value.
+// `formatShortDate(..., "daily")` is used uniformly across the axis even
+// for monthly-grain points, avoiding a second granularity-aware formatter.
 export function ForecastChart({ title, series, valueFormatter = defaultFormatter }: ForecastChartProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
 
   const hasConfidenceField = series.confidenceLow !== undefined;
   const tooltipAriaLabel = t("forecasts.chart.tooltipAriaLabel");
-  // Mirrors CsiStatCard's/PeakActivityChart's own tooltip shape exactly
-  // (intro line + an icon-labeled list) — a dense paragraph reads badly in
-  // a tooltip, the same complaint already raised and fixed once for
-  // CsiStatCard's, re-raised here after the first pass repeated it.
+  // Mirrors CsiStatCard's/PeakActivityChart's tooltip shape (intro line +
+  // icon-labeled list) — a dense paragraph reads badly in a tooltip.
   const infoTooltip = (
     <div>
       <div>{t("forecasts.chart.tooltipIntro")}</div>

@@ -77,12 +77,9 @@ function DrawerBody({ anomalyId }: { anomalyId: string }) {
       </div>
 
       {/* Explicit "no insight" placeholder when null, not an omitted
-      section — refinement.md's documented behavior (revised from an earlier
-      omit-entirely version once real generated output showed a bare gap
-      read as broken/missing rather than "nothing found here"). Muted Text
-      for the empty case, same established pattern as noDetails below —
-      keeps it visually distinct from the found-a-pattern card instead of
-      both states looking the same. */}
+      section — refinement.md's documented behavior. Muted Text for the
+      empty case, same pattern as noDetails below, keeps it visually
+      distinct from the found-a-pattern card. */}
       {anomaly.patternInsight ? (
         <div className={styles.patternInsightCard}>
           <div className={styles.patternInsightHeader}>

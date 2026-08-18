@@ -11,13 +11,10 @@
   gap: var(--space-sm);
 }
 
-/* Prominent bordered block instead of plain text — the AI description is
-   the single most important piece of content in this Drawer, so it gets
-   visual weight to match. A dashed stroke reads as "AI-generated content,"
-   distinct from .infoCard's solid-bordered container below. 2px + a real
-   navy tint (not --border-subtle's own barely-there 12% mix) so the stroke
-   actually registers instead of nearly disappearing against the card's
-   white background. */
+/* Prominent bordered block — the AI description is the most important
+   content in this Drawer. Dashed stroke signals "AI-generated," distinct
+   from .infoCard's solid border; 2px + navy tint so it registers against
+   the card's white background. */
 .descriptionBlock {
   border: 2px dashed color-mix(in srgb, var(--brand-navy) 35%, white 65%);
   border-radius: var(--radius);
@@ -65,13 +62,10 @@
   font-weight: 500;
 }
 
-/* Same bordered-card language as .descriptionBlock (both are module I's
-   AI-generated text about this anomaly) rather than AntD's generic
-   Alert — a plain blue info banner that doesn't relate to anything else
-   in this app's own visual language. Solid, not dashed: distinguishes
-   "a pattern was found" (a real, if softer, finding) from
-   .descriptionBlock's "this is AI-generated narrative" signal, while
-   still reading as a matched pair via the shared radius/padding/tint. */
+/* Same bordered-card language as .descriptionBlock (both module I's
+   AI-generated text), not AntD's generic Alert. Solid, not dashed:
+   distinguishes "a pattern was found" from .descriptionBlock's narrative
+   signal, while still reading as a matched pair. */
 .patternInsightCard {
   border: 2px solid color-mix(in srgb, var(--brand-navy) 25%, white 75%);
   background: color-mix(in srgb, var(--brand-navy) 4%, white 96%);

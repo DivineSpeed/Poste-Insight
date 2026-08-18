@@ -47,17 +47,13 @@ function buildDetailsExcerpt(details: Record<string, unknown>): string | null {
 // Module E's <<Consult anomaly alerts>> use case (refinement.md) — one
 // reusable list, not a C/D-style Office/Network split (anomalies are
 // discrete events, no network aggregate to build). Office Manager sees it
-// pre-filtered to their own office (office column/filter hidden, always
-// the same value, and the server already scopes both the query and the
-// live SSE stream); Admin sees all offices by default with an office
-// filter. Severity and date-range filters are available to either role —
-// unlike the office filter, they're not about scoping to "your" data, just
-// narrowing it. Live updates surface as a dismissible "N new" banner rather
-// than silently mutating the table — see useNewAnomaliesBanner's own
-// reasoning. That banner still only checks officeId (not the newer
-// severity/date filters) — a live anomaly outside those narrower filters
-// can surface a "N new" that "Show new" then won't actually reveal; a minor,
-// pre-existing-shaped edge case, not addressed in this pass.
+// pre-filtered to their own office (column/filter hidden, server scopes
+// both the query and the live SSE stream); Admin sees all offices by
+// default with an office filter. Live updates surface as a dismissible
+// "N new" banner rather than silently mutating the table — see
+// useNewAnomaliesBanner. That banner only checks officeId, not the
+// severity/date filters — a live anomaly outside those narrower filters
+// can surface a "N new" that "Show new" then won't actually reveal.
 export default function AnomaliesListPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
