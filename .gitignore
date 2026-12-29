@@ -40,3 +40,7 @@ Thumbs.db
 
 # Docker (bind-mounted local data, if any is ever added)
 docker-data/
+
+# Working notes and design drafts
+docs/base-docs
+docs/modelling

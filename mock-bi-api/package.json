@@ -2,7 +2,7 @@
   "name": "poste-insight-mock-bi-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Mock BI/ML API — canned responses matching docs/base-docs/API-CONTRACT.md, standing in for the coworker's real API (module J).",
+  "description": "Mock BI/ML API — canned responses, standing in for the coworker's real API (module J).",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

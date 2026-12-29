@@ -1,81 +1,111 @@
 # Poste Insight
 
-A monitoring platform for La Poste Tunisienne's post offices: performance
-dashboards, demand forecasts, and automatic anomaly alerts, so office
-managers and administrators can see how offices are doing, anticipate
-demand, and catch unusual activity early.
+**A monitoring platform for post offices: performance dashboards, demand forecasts, and live anomaly alerts explained in plain language by AI.**
 
-This repo covers the web application side: auth, user management, dashboards, anomaly alerts, and
-the backend that ties it all together.
+![React](https://img.shields.io/badge/React-18-087EA4?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-5FA04E?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-4169E1?logo=postgresql&logoColor=white)
+![ECharts](https://img.shields.io/badge/Apache_ECharts-6-AA344D?logo=apacheecharts&logoColor=white)
+![Ollama](https://img.shields.io/badge/LLM-Ollama_or_hosted-111827?logo=ollama&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-See [`docs/base-docs/project-description.md`](docs/base-docs/project-description.md)
-for the full business context.
+![Client forecast for one office, with an AI recommendation](docs/images/forecast-ai-insight.png)
 
-## Stack
+Built during an internship at La Poste Tunisienne. All the data shown here is simulated.
 
-- **Backend** — Node.js, Express, Prisma + PostgreSQL, Zod, Argon2id, JWT
-- **Frontend** — React, Ant Design, TanStack Query, Vite
-- **Mock BI/ML API** — stands in for the real Data Warehouse API (swappable
-  via one env var once the real one exists)
-- **Orchestration** — Docker Compose
+## Highlights
+
+- **Dashboards at two levels:** administrators follow the whole network and compare offices, while each manager sees their own office next to the network average.
+- **Forecasts:** expected clients, revenue and operations, with confidence intervals and the change from last month.
+- **AI recommendations:** a language model turns each office's forecast into a short explanation and a concrete action.
+- **Explained anomalies:** the AI describes each unusual operation, rates its severity and points out recurring patterns.
+- **Live alerts:** medium and high severity anomalies reach the right people immediately, without refreshing the page.
+- **Satisfaction index:** estimates client satisfaction from complaints, waiting time, processing time and parcel delays.
+- **Private AI option:** the language model can run locally with Ollama, or on a hosted service by changing three settings.
+
+## Architecture
+
+![Architecture: a React app calls a Node.js API that reads a BI and machine learning API, PostgreSQL and a language model](docs/images/architecture.svg)
+
+The forecasts and anomaly scores come from a separate BI and machine learning API. This repository includes a simulated version of it, with 100 offices and two years of history, so the platform runs on its own. The real API can replace it by changing the address and key in the settings.
+
+## Design choices
+
+| Choice | Why |
+|---|---|
+| Data is copied on a schedule | dashboards stay fast, and keep working if the BI API is unavailable |
+| Metrics are calculated on request | rankings and trends always match the latest data |
+| The AI decides severity, not the anomaly score | an unusual operation is not always a risky one |
+| AI calls go through a rate-limited queue | a burst of anomalies never exceeds the provider's limits |
+| Notifications are saved before being sent | nobody misses an alert because they were offline |
+| New users receive a single-use link, never a password | nobody else ever sees their password, including administrators |
+
+## Screenshots
+
+**The network dashboard, with the office ranking**
+![Network dashboard](docs/images/network-dashboard.png)
+
+**An anomaly explained by the AI, with a recurring pattern detected**
+![Anomaly detail](docs/images/anomaly-detail.png)
+
+**One office's indicators, compared with the previous period**
+![Office dashboard](docs/images/office-dashboard.png)
+
+<details>
+<summary><b>More: network forecasts, notifications</b></summary>
+
+**Revenue forecast for the whole network**
+![Network revenue forecast](docs/images/network-forecast.png)
+
+**Live notifications**
+![Notification panel](docs/images/notifications.png)
+
+</details>
+
+## Run it
+
+Requires Docker.
+
+```bash
+cp .env.example .env             # replace the "changeme" values
+
+docker compose build
+docker compose run --rm mock-bi-api npm run generate:all     # create the simulated data
+docker compose up -d
+docker compose exec backend npx prisma migrate deploy        # create the database tables
+docker compose restart backend
+```
+
+| Interface | Address |
+|---|---|
+| Web app | http://localhost:5173 |
+| API | http://localhost:4000 |
+| Emails sent by the app | http://localhost:8025 |
+
+Sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env` file. The interface is in French.
+
+**AI features** need a language model. Choose one:
+
+- **Local:** `docker compose --profile local-llm up -d`, then `docker compose exec ollama ollama pull llama3.1`
+- **Hosted:** set `LLM_API_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` for any OpenAI-compatible service
+
+## Tests
+
+The backend, frontend and simulated API each have their own test suite:
+
+```bash
+docker compose exec backend npm test
+docker compose exec frontend npm test
+docker compose exec mock-bi-api npm test
+```
 
 ## Project structure
 
 ```
-backend/        Express API — auth, users, KPI/anomaly ingestion, business logic
-frontend/       React app — dashboards, users, anomalies UI
-mock-bi-api/    Simulated BI/ML API (canned + generated data)
-docs/           Planning, modelling (use cases, class diagrams, backlog), conventions, changelog
+├── backend/         Express API: accounts, data sync, metrics, AI analysis, alerts
+├── frontend/        React application
+├── mock-bi-api/     simulated BI and machine learning API
+├── postgres-init/   creates the test database
+└── docker-compose.yml
 ```
-
-## Getting started
-
-```bash
-cp .env.example .env
-# fill in real values — see the comments in .env.example for what each one backs
-docker compose build
-docker compose run --rm mock-bi-api npm run generate:all
-docker compose up -d
-docker compose exec backend npx prisma migrate deploy
-docker compose restart backend
-```
-
-Two one-time steps on a fresh clone, both only needed once:
-
-- `generate:all` produces `mock-bi-api/src/data/{bureaus,kpis,anomalies}.json`.
-- `prisma migrate deploy` applies the DB schema — the dev database doesn't
-  auto-migrate on its own, against a fresh Postgres volume.
-
-- Frontend: [http://localhost:5173](http://localhost:5173)
-- Backend API: [http://localhost:4000](http://localhost:4000)
-- Mailpit (dev inbox for outgoing emails): [http://localhost:8025](http://localhost:8025)
-
-A bootstrap Administrator account is created automatically on first startup
-from `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env`.
-
-## Development
-
-Each package (`backend/`, `frontend/`, `mock-bi-api/`) has its own scripts:
-
-```bash
-npm run dev        # local dev server
-npm run test       # unit/integration tests
-npm run lint        # eslint
-npm run typecheck   # tsc --noEmit
-npm run verify       # typecheck + lint + build
-```
-
-Backend/mock-bi-api tests need the real stack running (Postgres, Mailpit,
-mock-bi-api) — run them inside the containers:
-
-```bash
-docker compose exec backend npm test
-```
-
-## Docs
-
-- [`docs/base-docs/modules.md`](docs/base-docs/modules.md) — design for every module
-- [`docs/base-docs/API-CONTRACT.md`](docs/base-docs/API-CONTRACT.md) — the BI/ML API's data contract
-- [`docs/base-docs/conventions.md`](docs/base-docs/conventions.md) — naming, layering, centralized values
-- [`docs/base-docs/changelog.md`](docs/base-docs/changelog.md) — what shipped, when, and why
-- [`docs/modelling/`](docs/modelling/) — use case diagrams, class diagrams, product backlog
